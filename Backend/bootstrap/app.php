@@ -7,6 +7,7 @@ use App\Http\Middleware\TenantMiddleware;
 use App\Http\Middleware\AuditMiddleware;
 use App\Http\Middleware\SuperAdminMiddleware;
 use App\Http\Middleware\ModuleMiddleware;
+use App\Http\Middleware\PermissionMiddleware;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'audit'        => AuditMiddleware::class,
             'super_admin'  => SuperAdminMiddleware::class,
             'module'       => ModuleMiddleware::class,
+            'permission'   => PermissionMiddleware::class,
         ]);
 
         $middleware->api(append: [

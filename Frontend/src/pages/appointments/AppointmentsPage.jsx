@@ -6,6 +6,7 @@ import { Plus, Calendar, Clock, ChevronLeft, ChevronRight, User, PawPrint } from
 import toast from 'react-hot-toast';
 import { format, startOfWeek, addDays, isToday, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { useAuthStore } from '../../store/authStore';
 
 const statusConfig = {
   scheduled: { label: 'Programada', color: 'bg-blue-50 text-blue-700 border-blue-200/80' },
@@ -80,9 +81,11 @@ export default function AppointmentsPage() {
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Agenda Semanal</h1>
           <p className="text-sm text-slate-500">Control de citas, confirmaciones y sala de espera</p>
         </div>
-        <Link to="/appointments/new" className="vet-btn-primary">
-          <Plus size={18} /> Nueva cita
-        </Link>
+        {useAuthStore.getState().hasPermission('appointments.create') && (
+          <Link to="/appointments/new" className="vet-btn-primary">
+            <Plus size={18} /> Nueva cita
+          </Link>
+        )}
       </div>
 
       {/* Week navigator */}

@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { productsApi } from '../../api';
 import Modal from '../../components/ui/Modal';
 import toast from 'react-hot-toast';
+import { useAuthStore } from '../../store/authStore';
 import {
   Plus, Search, Package, AlertTriangle, ArrowUpDown, Trash2,
   Pill, Stethoscope, Syringe, PawPrint, LayoutGrid, List, Eye, Edit
@@ -100,9 +101,11 @@ export default function InventoryPage() {
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
             className="hidden lg:block h-24 w-auto object-contain mix-blend-multiply -my-5 select-none pointer-events-none rounded-xl"
           />
-          <button onClick={() => setCreateOpen(true)} className="vet-btn-primary shrink-0">
-            <Plus size={18} /> Nuevo Producto / Servicio
-          </button>
+          {useAuthStore.getState().hasPermission('inventory.create') && (
+            <button onClick={() => setCreateOpen(true)} className="vet-btn-primary shrink-0">
+              <Plus size={18} /> Nuevo Producto / Servicio
+            </button>
+          )}
         </div>
       </div>
 
@@ -254,7 +257,7 @@ export default function InventoryPage() {
                         >
                           <Eye size={15} />
                         </button>
-                        {p.manages_stock && (
+                        {useAuthStore.getState().hasPermission('inventory.edit') && p.manages_stock && (
                           <button
                             onClick={() => setAdjustItem(p)}
                             className="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center transition-colors cursor-pointer"
@@ -263,13 +266,15 @@ export default function InventoryPage() {
                             <Edit size={15} />
                           </button>
                         )}
-                        <button
-                          onClick={() => { if (window.confirm(`¿Eliminar ${p.name}?`)) deleteMut.mutate(p.id); }}
-                          className="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
-                          title="Eliminar"
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        {useAuthStore.getState().hasPermission('inventory.delete') && (
+                          <button
+                            onClick={() => { if (window.confirm(`¿Eliminar ${p.name}?`)) deleteMut.mutate(p.id); }}
+                            className="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
+                            title="Eliminar"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

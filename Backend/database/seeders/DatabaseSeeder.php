@@ -34,6 +34,16 @@ class DatabaseSeeder extends Seeder
             'inventory.view','inventory.create','inventory.edit','inventory.delete',
             // reports
             'reports.view',
+            // grooming
+            'grooming.view','grooming.create','grooming.edit','grooming.delete',
+            // hotel
+            'hotel.view','hotel.create','hotel.edit','hotel.delete',
+            // hospitalization
+            'hospitalization.view','hospitalization.create','hospitalization.edit','hospitalization.delete',
+            // whatsapp
+            'whatsapp.view','whatsapp.create','whatsapp.delete',
+            // telemedicine
+            'telemedicine.view','telemedicine.create','telemedicine.edit','telemedicine.delete',
             // admin
             'users.view','users.create','users.edit','users.delete',
             'branches.view','branches.create','branches.edit',
@@ -46,10 +56,10 @@ class DatabaseSeeder extends Seeder
 
         // ---- Roles ----
         $superAdmin = Role::firstOrCreate(['name' => 'super-admin', 'guard_name' => 'web']);
-        $superAdmin->givePermissionTo(Permission::all());
+        $superAdmin->syncPermissions(Permission::all());
 
         $tenantAdmin = Role::firstOrCreate(['name' => 'tenant-admin', 'guard_name' => 'web']);
-        $tenantAdmin->givePermissionTo(Permission::all());
+        $tenantAdmin->syncPermissions(Permission::all());
 
         $vet = Role::firstOrCreate(['name' => 'veterinario', 'guard_name' => 'web']);
         $vet->givePermissionTo([

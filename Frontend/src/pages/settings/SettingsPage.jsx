@@ -87,8 +87,19 @@ const PERM_GROUPS = [
 
 export default function SettingsPage() {
   const qc = useQueryClient();
-  const { fetchMe } = useAuthStore();
-  const [tab, setTab] = useState('clinic');
+  const { fetchMe, hasPermission } = useAuthStore();
+  const canViewClinic   = hasPermission('settings.view');
+  const canEditClinic   = hasPermission('settings.edit');
+  const canViewBranches = hasPermission('branches.view');
+  const canCreateBranch = hasPermission('branches.create');
+  const canViewUsers    = hasPermission('users.view');
+  const canCreateUser   = hasPermission('users.create');
+  const canEditUser     = hasPermission('users.edit');
+  const canViewRoles    = hasPermission('settings.view') || hasPermission('users.view');
+  const canEditRoles    = hasPermission('settings.edit');
+
+  const defaultTab = canViewClinic ? 'clinic' : canViewBranches ? 'branches' : canViewUsers ? 'users' : 'roles';
+  const [tab, setTab] = useState(defaultTab);
   const [clinicForm, setClinicForm] = useState({ name: '', email: '', phone: '', primary_color: '#2563eb', currency: 'BOB', timezone: 'America/La_Paz' });
 
   const [branchModal, setBranchModal] = useState(false);
@@ -102,10 +113,10 @@ export default function SettingsPage() {
   const [editingRole, setEditingRole] = useState(null);
   const [roleForm, setRoleForm] = useState({ name: '', permissions: [] });
 
-  const { data: clinic } = useQuery({ queryKey: ['settings-clinic'], queryFn: () => settingsApi.clinic().then(r => r.data) });
-  const { data: branches = [] } = useQuery({ queryKey: ['branches'], queryFn: () => settingsApi.branches().then(r => r.data) });
-  const { data: users = [] } = useQuery({ queryKey: ['settings-users'], queryFn: () => settingsApi.users().then(r => r.data) });
-  const { data: rolesData } = useQuery({ queryKey: ['settings-roles'], queryFn: () => settingsApi.roles().then(r => r.data) });
+  const { data: clinic } = useQuery({ queryKey: ['settings-clinic'], queryFn: () => settingsApi.clinic().then(r => r.data), enabled: canViewClinic });
+  const { data: branches = [] } = useQuery({ queryKey: ['branches'], queryFn: () => settingsApi.branches().then(r => r.data), enabled: canViewBranches || canViewUsers });
+  const { data: users = [] } = useQuery({ queryKey: ['settings-users'], queryFn: () => settingsApi.users().then(r => r.data), enabled: canViewUsers });
+  const { data: rolesData } = useQuery({ queryKey: ['settings-roles'], queryFn: () => settingsApi.roles().then(r => r.data), enabled: canViewRoles });
 
   useEffect(() => {
     if (clinic) {
@@ -142,6 +153,7 @@ export default function SettingsPage() {
     mutationFn: (d) => editingRole ? settingsApi.updateRole(editingRole.id, d) : settingsApi.createRole(d),
     onSuccess: () => {
       qc.invalidateQueries(['settings-roles']);
+      fetchMe();
       setRoleModal(false);
       setEditingRole(null);
       toast.success(editingRole ? 'Rol actualizado' : 'Rol creado');
@@ -208,11 +220,11 @@ export default function SettingsPage() {
       {/* Pill Tabs */}
       <div className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
         {[
-          ['clinic', 'Clínica y Marca', Building2],
-          ['branches', `Sucursales (${branches.length})`, MapPin],
-          ['users', `Usuarios (${users.length})`, Users],
-          ['roles', `Roles y Permisos (${rolesData?.roles?.length || 0})`, Shield],
-        ].map(([k, label, Icon]) => (
+          canViewClinic   && ['clinic', 'Clínica y Marca', Building2],
+          canViewBranches && ['branches', `Sucursales (${branches.length})`, MapPin],
+          canViewUsers    && ['users', `Usuarios (${users.length})`, Users],
+          canViewRoles    && ['roles', `Roles y Permisos (${rolesData?.roles?.length || 0})`, Shield],
+        ].filter(Boolean).map(([k, label, Icon]) => (
           <button
             key={k}
             onClick={() => setTab(k)}
@@ -333,11 +345,13 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex justify-end">
-                  <button type="submit" disabled={updateClinicMut.isPending} className="vet-btn-primary" style={{ backgroundColor: clinicForm.primary_color }}>
-                    <Save size={16} /> {updateClinicMut.isPending ? 'Guardando...' : 'Guardar Configuración'}
-                  </button>
-                </div>
+                {canEditClinic && (
+                  <div className="pt-3 border-t border-slate-100 flex justify-end">
+                    <button type="submit" disabled={updateClinicMut.isPending} className="vet-btn-primary" style={{ backgroundColor: clinicForm.primary_color }}>
+                      <Save size={16} /> {updateClinicMut.isPending ? 'Guardando...' : 'Guardar Configuración'}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </form>
@@ -346,9 +360,11 @@ export default function SettingsPage() {
 
       {tab === 'branches' && (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <button onClick={() => setBranchModal(true)} className="vet-btn-primary"><Plus size={16} /> Nueva Sucursal</button>
-          </div>
+          {canCreateBranch && (
+            <div className="flex justify-end">
+              <button onClick={() => setBranchModal(true)} className="vet-btn-primary"><Plus size={16} /> Nueva Sucursal</button>
+            </div>
+          )}
           <div className="grid sm:grid-cols-2 gap-4">
             {branches.map((b) => (
               <div key={b.id} className="vet-card p-5">
@@ -366,9 +382,11 @@ export default function SettingsPage() {
 
       {tab === 'users' && (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <button onClick={openCreateUser} className="vet-btn-primary"><Plus size={16} /> Nuevo Usuario</button>
-          </div>
+          {canCreateUser && (
+            <div className="flex justify-end">
+              <button onClick={openCreateUser} className="vet-btn-primary"><Plus size={16} /> Nuevo Usuario</button>
+            </div>
+          )}
           <div className="vet-card overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500">
@@ -378,7 +396,7 @@ export default function SettingsPage() {
                   <th className="px-4 py-3 text-left">Rol</th>
                   <th className="px-4 py-3 text-left">Sucursales</th>
                   <th className="px-4 py-3 text-left">Estado</th>
-                  <th className="px-4 py-3 text-right">Acciones</th>
+                  {canEditUser && <th className="px-4 py-3 text-right">Acciones</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -389,11 +407,13 @@ export default function SettingsPage() {
                     <td className="px-4 py-3"><span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">{u.roles?.[0]?.name || 'staff'}</span></td>
                     <td className="px-4 py-3 text-xs text-slate-500">{u.branches?.map(b => b.name).join(', ') || '—'}</td>
                     <td className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${u.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{u.is_active ? 'Activo' : 'Inactivo'}</span></td>
-                    <td className="px-4 py-3 text-right">
-                      <button onClick={() => openEditUser(u)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
-                        <Edit size={13} /> Editar / Rol
-                      </button>
-                    </td>
+                    {canEditUser && (
+                      <td className="px-4 py-3 text-right">
+                        <button onClick={() => openEditUser(u)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
+                          <Edit size={13} /> Editar / Rol
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -404,18 +424,22 @@ export default function SettingsPage() {
 
       {tab === 'roles' && (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <button onClick={openCreateRole} className="vet-btn-primary"><Plus size={16} /> Crear Rol Personalizado</button>
-          </div>
+          {canEditRoles && (
+            <div className="flex justify-end">
+              <button onClick={openCreateRole} className="vet-btn-primary"><Plus size={16} /> Crear Rol Personalizado</button>
+            </div>
+          )}
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {rolesData?.roles?.map((r) => (
               <div key={r.id} className="vet-card p-5 space-y-2 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between">
                     <h3 className="font-bold text-slate-900 capitalize">{r.name}</h3>
-                    <button onClick={() => openEditRole(r)} className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1">
-                      <Edit size={13} /> Permisos
-                    </button>
+                    {canEditRoles && (
+                      <button onClick={() => openEditRole(r)} className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1">
+                        <Edit size={13} /> Permisos
+                      </button>
+                    )}
                   </div>
                   <p className="text-xs text-slate-500">{r.permissions?.length || 0} permisos asignados</p>
                   <div className="flex flex-wrap gap-1 pt-2">

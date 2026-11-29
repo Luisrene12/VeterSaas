@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { whatsappApi, clientsApi } from '../../api';
 import toast from 'react-hot-toast';
 import { MessageCircle, Plus, Send, Trash2, X } from 'lucide-react';
+import { useAuthStore } from '../../store/authStore';
 
 const STATUS_MAP = {
   sent:    { label: 'Enviado',   cls: 'bg-emerald-50 text-emerald-700' },
@@ -75,12 +76,14 @@ export default function WhatsAppPage() {
             <p className="text-sm text-slate-500">Avisos automáticos y manuales de citas y vacunas</p>
           </div>
         </div>
-        <button
-          onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
-        >
-          <Plus size={17} /> Nuevo Mensaje
-        </button>
+        {useAuthStore.getState().hasPermission('whatsapp.create') && (
+          <button
+            onClick={() => setModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
+          >
+            <Plus size={17} /> Nuevo Mensaje
+          </button>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -112,14 +115,16 @@ export default function WhatsAppPage() {
                         <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${st.cls}`}>{st.label}</span>
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap space-x-1">
-                        {item.status !== 'sent' && (
+                        {useAuthStore.getState().hasPermission('whatsapp.create') && item.status !== 'sent' && (
                           <button onClick={() => sendMut.mutate(item.id)} title="Enviar ahora" className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50">
                             <Send size={15} />
                           </button>
                         )}
-                        <button onClick={() => deleteMut.mutate(item.id)} title="Eliminar" className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50">
-                          <Trash2 size={15} />
-                        </button>
+                        {useAuthStore.getState().hasPermission('whatsapp.delete') && (
+                          <button onClick={() => deleteMut.mutate(item.id)} title="Eliminar" className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50">
+                            <Trash2 size={15} />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );

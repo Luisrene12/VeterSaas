@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { hospitalizationApi, petsApi } from '../../api';
 import toast from 'react-hot-toast';
 import { HeartPulse, Plus, Search, Trash2, CheckCircle2, X } from 'lucide-react';
+import { useAuthStore } from '../../store/authStore';
 
 const STATUS_MAP = {
   active:     { label: 'Internado',   cls: 'bg-rose-50 text-rose-700' },
@@ -63,12 +64,14 @@ export default function HospitalizationPage() {
             <p className="text-sm text-slate-500">Pacientes internados, monitoreo y evolución clínica</p>
           </div>
         </div>
-        <button
-          onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
-        >
-          <Plus size={17} /> Ingresar Paciente
-        </button>
+        {useAuthStore.getState().hasPermission('hospitalization.create') && (
+          <button
+            onClick={() => setModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
+          >
+            <Plus size={17} /> Ingresar Paciente
+          </button>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 items-center">
@@ -128,14 +131,16 @@ export default function HospitalizationPage() {
                         <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${st.cls}`}>{st.label}</span>
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap space-x-1">
-                        {item.status !== 'discharged' && (
+                        {useAuthStore.getState().hasPermission('hospitalization.edit') && item.status !== 'discharged' && (
                           <button onClick={() => statusMut.mutate({ id: item.id, status: 'discharged' })} title="Dar de alta" className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50">
                             <CheckCircle2 size={15} />
                           </button>
                         )}
-                        <button onClick={() => deleteMut.mutate(item.id)} title="Eliminar" className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50">
-                          <Trash2 size={15} />
-                        </button>
+                        {useAuthStore.getState().hasPermission('hospitalization.delete') && (
+                          <button onClick={() => deleteMut.mutate(item.id)} title="Eliminar" className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50">
+                            <Trash2 size={15} />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );

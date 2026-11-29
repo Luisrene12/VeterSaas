@@ -8,6 +8,7 @@ import {
   User, Scale, LayoutGrid, List, SlidersHorizontal, X
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useAuthStore } from '../../store/authStore';
 
 const sexIcon = { male: '♂', female: '♀', unknown: '•' };
 const sexColor = { male: 'text-blue-500', female: 'text-pink-500', unknown: 'text-slate-400' };
@@ -122,14 +123,16 @@ export default function PetsPage() {
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
             className="hidden lg:block h-24 w-auto object-contain mix-blend-multiply -my-5 select-none pointer-events-none rounded-xl"
           />
-          <button
-            type="button"
-            onClick={() => setShowQuickForm(v => !v)}
-            className="vet-btn-primary shrink-0"
-          >
-            {showQuickForm ? <X size={17} /> : <PawPrint size={17} />}
-            {showQuickForm ? 'Cerrar Registro' : 'Registrar Mascota'}
-          </button>
+          {useAuthStore.getState().hasPermission('pets.create') && (
+            <button
+              type="button"
+              onClick={() => setShowQuickForm(v => !v)}
+              className="vet-btn-primary shrink-0"
+            >
+              {showQuickForm ? <X size={17} /> : <PawPrint size={17} />}
+              {showQuickForm ? 'Cerrar Registro' : 'Registrar Mascota'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -416,20 +419,24 @@ export default function PetsPage() {
                         >
                           <Eye size={15} />
                         </Link>
-                        <Link
-                          to={`/pets/${pet.id}/edit`}
-                          className="w-8 h-8 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-2xs transition-colors"
-                          title="Editar"
-                        >
-                          <Edit size={15} />
-                        </Link>
-                        <button
-                          onClick={() => handleDelete(pet)}
-                          className="w-8 h-8 rounded-lg bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
-                          title="Eliminar"
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        {useAuthStore.getState().hasPermission('pets.edit') && (
+                          <Link
+                            to={`/pets/${pet.id}/edit`}
+                            className="w-8 h-8 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-2xs transition-colors"
+                            title="Editar"
+                          >
+                            <Edit size={15} />
+                          </Link>
+                        )}
+                        {useAuthStore.getState().hasPermission('pets.delete') && (
+                          <button
+                            onClick={() => handleDelete(pet)}
+                            className="w-8 h-8 rounded-lg bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
+                            title="Eliminar"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -75,7 +75,7 @@ function App() {
                   <Route path="/hospitalization"   element={<ProtectedRoute requireTenant requiredModule="hospitalization" requiredPermission="hospitalization.view"> <HospitalizationPage /></ProtectedRoute>} />
                   <Route path="/whatsapp"          element={<ProtectedRoute requireTenant requiredModule="whatsapp"        requiredPermission="whatsapp.view">        <WhatsAppPage />       </ProtectedRoute>} />
                   <Route path="/telemedicine"      element={<ProtectedRoute requireTenant requiredModule="telemedicina"    requiredPermission="telemedicine.view">    <TelemedicinePage />   </ProtectedRoute>} />
-                  <Route path="/settings"          element={<ProtectedRoute requireTenant>                                                                            <SettingsPage />       </ProtectedRoute>} />
+                  <Route path="/settings"          element={<ProtectedRoute requireTenant requiredPermission={['settings.view', 'users.view', 'branches.view']}><SettingsPage /></ProtectedRoute>} />
 
                   {/* Super Admin */}
                   <Route path="/admin/dashboard" element={

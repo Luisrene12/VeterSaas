@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { hotelApi, petsApi } from '../../api';
 import toast from 'react-hot-toast';
 import { BedDouble, Plus, Search, Trash2, LogIn, LogOut, X } from 'lucide-react';
+import { useAuthStore } from '../../store/authStore';
 
 const STATUS_MAP = {
   reserved:    { label: 'Reservado',  cls: 'bg-blue-50 text-blue-700' },
@@ -68,12 +69,14 @@ export default function HotelPage() {
             <p className="text-sm text-slate-500">Control de reservas, habitaciones y cuidados diarios</p>
           </div>
         </div>
-        <button
-          onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
-        >
-          <Plus size={17} /> Nueva Reserva
-        </button>
+        {useAuthStore.getState().hasPermission('hotel.create') && (
+          <button
+            onClick={() => setModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
+          >
+            <Plus size={17} /> Nueva Reserva
+          </button>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 items-center">
@@ -139,19 +142,21 @@ export default function HotelPage() {
                         <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${st.cls}`}>{st.label}</span>
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap space-x-1">
-                        {item.status === 'reserved' && (
+                        {useAuthStore.getState().hasPermission('hotel.edit') && item.status === 'reserved' && (
                           <button onClick={() => statusMut.mutate({ id: item.id, status: 'checked_in' })} title="Registrar ingreso" className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50">
                             <LogIn size={15} />
                           </button>
                         )}
-                        {item.status === 'checked_in' && (
+                        {useAuthStore.getState().hasPermission('hotel.edit') && item.status === 'checked_in' && (
                           <button onClick={() => statusMut.mutate({ id: item.id, status: 'checked_out' })} title="Registrar salida" className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50">
                             <LogOut size={15} />
                           </button>
                         )}
-                        <button onClick={() => deleteMut.mutate(item.id)} title="Eliminar" className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50">
-                          <Trash2 size={15} />
-                        </button>
+                        {useAuthStore.getState().hasPermission('hotel.delete') && (
+                          <button onClick={() => deleteMut.mutate(item.id)} title="Eliminar" className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50">
+                            <Trash2 size={15} />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );

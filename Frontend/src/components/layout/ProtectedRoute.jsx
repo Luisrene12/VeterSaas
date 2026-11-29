@@ -18,8 +18,8 @@ export function ProtectedRoute({ children, requireSuperAdmin = false, requireTen
     return <Navigate to="/admin/dashboard" replace />;
   }
 
-  // Super admin y admin-owner (sin permisos explícitos asignados) ven todo
-  const isAdmin = user.system_role === 'super_admin' || (user.roles?.includes('admin') && (!user.permissions || user.permissions.length === 0));
+  // Solo super_admin tiene bypass; los roles de clínica obedecen sus permisos asignados
+  const isAdmin = user.system_role === 'super_admin';
 
   if (requiredModule && !isAdmin) {
     const activeModules = user.tenant?.modules;
@@ -28,8 +28,11 @@ export function ProtectedRoute({ children, requireSuperAdmin = false, requireTen
     }
   }
 
-  if (requiredPermission && !isAdmin && Array.isArray(user.permissions) && user.permissions.length > 0) {
-    if (!hasPermission(requiredPermission)) {
+  if (requiredPermission && !isAdmin && Array.isArray(user.permissions)) {
+    const allowed = Array.isArray(requiredPermission)
+      ? requiredPermission.some((p) => hasPermission(p))
+      : hasPermission(requiredPermission);
+    if (!allowed) {
       return <Navigate to="/dashboard" replace />;
     }
   }

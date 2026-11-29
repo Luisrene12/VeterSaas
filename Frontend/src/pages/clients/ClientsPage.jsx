@@ -5,8 +5,13 @@ import { Link } from 'react-router-dom';
 import SparkKpiCard from '../../components/ui/SparkKpiCard';
 import { Plus, Search, Users, Phone, PawPrint, Edit, Trash2, UserPlus, Eye, Mail, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useAuthStore } from '../../store/authStore';
 
 export default function ClientsPage() {
+  const { hasPermission } = useAuthStore();
+  const canCreate = hasPermission('clients.create');
+  const canEdit   = hasPermission('clients.edit');
+  const canDelete = hasPermission('clients.delete');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [showQuickForm, setShowQuickForm] = useState(false);
@@ -68,14 +73,16 @@ export default function ClientsPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowQuickForm(v => !v)}
-          className="vet-btn-primary relative z-10 shrink-0"
-        >
-          {showQuickForm ? <X size={17} /> : <UserPlus size={17} />}
-          {showQuickForm ? 'Cerrar Registro' : 'Registrar Cliente'}
-        </button>
+        {canCreate && (
+          <button
+            type="button"
+            onClick={() => setShowQuickForm(v => !v)}
+            className="vet-btn-primary relative z-10 shrink-0"
+          >
+            {showQuickForm ? <X size={17} /> : <UserPlus size={17} />}
+            {showQuickForm ? 'Cerrar Registro' : 'Registrar Cliente'}
+          </button>
+        )}
       </div>
 
       {/* 4 KPI Sparkline Cards */}
@@ -193,12 +200,16 @@ export default function ClientsPage() {
                       <Link to={`/clients/${c.id}`} className="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center transition-colors" title="Ver ficha">
                         <Eye size={15} />
                       </Link>
-                      <Link to={`/clients/${c.id}/edit`} className="w-8 h-8 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-2xs transition-colors" title="Editar">
-                        <Edit size={15} />
-                      </Link>
-                      <button onClick={() => handleDelete(c)} className="w-8 h-8 rounded-lg bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center shadow-2xs transition-colors cursor-pointer" title="Eliminar">
-                        <Trash2 size={15} />
-                      </button>
+                      {canEdit && (
+                        <Link to={`/clients/${c.id}/edit`} className="w-8 h-8 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-2xs transition-colors" title="Editar">
+                          <Edit size={15} />
+                        </Link>
+                      )}
+                      {canDelete && (
+                        <button onClick={() => handleDelete(c)} className="w-8 h-8 rounded-lg bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center shadow-2xs transition-colors cursor-pointer" title="Eliminar">
+                          <Trash2 size={15} />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

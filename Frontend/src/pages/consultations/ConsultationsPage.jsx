@@ -3,8 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { consultationsApi, openPdfWithAuth } from '../../api';
 import { Plus, FileText, FileDown, Stethoscope, PawPrint } from 'lucide-react';
+import { useAuthStore } from '../../store/authStore';
 
 export default function ConsultationsPage() {
+  const { hasPermission } = useAuthStore();
+  const canCreate = hasPermission('consultations.create');
   const [page, setPage] = useState(1);
 
   const { data, isLoading } = useQuery({
@@ -19,9 +22,11 @@ export default function ConsultationsPage() {
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Historia Clínica</h1>
           <p className="text-sm text-slate-500">Registro inmutable de atenciones médicas ({data?.total ?? 0})</p>
         </div>
-        <Link to="/consultations/new" className="vet-btn-primary">
-          <Plus size={18} /> Nueva Consulta
-        </Link>
+        {canCreate && (
+          <Link to="/consultations/new" className="vet-btn-primary">
+            <Plus size={18} /> Nueva Consulta
+          </Link>
+        )}
       </div>
 
       {isLoading ? (

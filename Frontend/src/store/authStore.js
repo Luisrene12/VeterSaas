@@ -48,7 +48,12 @@ export const useAuthStore = create(
       },
 
       isSuperAdmin: () => get().user?.system_role === 'super_admin',
-      hasPermission: (perm) => get().user?.permissions?.includes(perm),
+      hasPermission: (perm) => {
+        const u = get().user;
+        if (!u) return false;
+        if (u.system_role === 'super_admin') return true;
+        return Boolean(u.permissions?.includes(perm));
+      },
       hasRole: (role) => get().user?.roles?.includes(role),
     }),
     { name: 'auth-store', partialize: (s) => ({ token: s.token, user: s.user }) }

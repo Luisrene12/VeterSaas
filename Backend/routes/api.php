@@ -129,85 +129,131 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Clientes (RF-05/06) — módulo 'clients'
         Route::middleware('module:clients')->group(function () {
-            Route::apiResource('clients', ClientController::class);
-            Route::get('clients/{id}/pets',                       [ClientController::class, 'pets']);
-            Route::post('clients/{id}/contacts',                  [ClientController::class, 'storeContact']);
-            Route::delete('clients/{id}/contacts/{contactId}',    [ClientController::class, 'deleteContact']);
+            Route::get('clients',                                 [ClientController::class, 'index'])->middleware('permission:clients.view|pets.view|appointments.view|consultations.view|sales.view|grooming.view|hotel.view|hospitalization.view|telemedicine.view|whatsapp.view');
+            Route::get('clients/{client}',                        [ClientController::class, 'show'])->middleware('permission:clients.view');
+            Route::post('clients',                                [ClientController::class, 'store'])->middleware('permission:clients.create');
+            Route::put('clients/{client}',                        [ClientController::class, 'update'])->middleware('permission:clients.edit');
+            Route::patch('clients/{client}',                      [ClientController::class, 'update'])->middleware('permission:clients.edit');
+            Route::delete('clients/{client}',                     [ClientController::class, 'destroy'])->middleware('permission:clients.delete');
+            Route::get('clients/{id}/pets',                       [ClientController::class, 'pets'])->middleware('permission:clients.view|pets.view');
+            Route::post('clients/{id}/contacts',                  [ClientController::class, 'storeContact'])->middleware('permission:clients.edit');
+            Route::delete('clients/{id}/contacts/{contactId}',    [ClientController::class, 'deleteContact'])->middleware('permission:clients.edit');
         });
 
         // Mascotas (RF-07..09) — módulo 'pets'
         Route::middleware('module:pets')->group(function () {
-            Route::apiResource('pets', PetController::class);
-            Route::get('pets/{id}/medical-history',  [PetController::class, 'medicalHistory']);
-            Route::get('pets/{id}/weight-history',   [PetController::class, 'weightHistory']);
-            Route::get('pets/{id}/vaccinations',     [PetController::class, 'vaccinations']);
-            Route::post('pets/{id}/vaccinations',    [PetController::class, 'storeVaccination']);
+            Route::get('pets',                       [PetController::class, 'index'])->middleware('permission:pets.view|clients.view|appointments.view|consultations.view|grooming.view|hotel.view|hospitalization.view|telemedicine.view|whatsapp.view');
+            Route::get('pets/{pet}',                 [PetController::class, 'show'])->middleware('permission:pets.view');
+            Route::post('pets',                      [PetController::class, 'store'])->middleware('permission:pets.create');
+            Route::put('pets/{pet}',                 [PetController::class, 'update'])->middleware('permission:pets.edit');
+            Route::patch('pets/{pet}',               [PetController::class, 'update'])->middleware('permission:pets.edit');
+            Route::delete('pets/{pet}',              [PetController::class, 'destroy'])->middleware('permission:pets.delete');
+            Route::get('pets/{id}/medical-history',  [PetController::class, 'medicalHistory'])->middleware('permission:pets.view|consultations.view');
+            Route::get('pets/{id}/weight-history',   [PetController::class, 'weightHistory'])->middleware('permission:pets.view|consultations.view');
+            Route::get('pets/{id}/vaccinations',     [PetController::class, 'vaccinations'])->middleware('permission:pets.view|consultations.view');
+            Route::post('pets/{id}/vaccinations',    [PetController::class, 'storeVaccination'])->middleware('permission:pets.edit|consultations.create');
         });
 
         // Consultas (RF-12) — no se eliminan — módulo 'consultations'
         Route::middleware('module:consultations')->group(function () {
-            Route::apiResource('consultations', ConsultationController::class)->except(['destroy']);
+            Route::get('consultations',                 [ConsultationController::class, 'index'])->middleware('permission:consultations.view');
+            Route::get('consultations/{consultation}',  [ConsultationController::class, 'show'])->middleware('permission:consultations.view');
+            Route::post('consultations',                [ConsultationController::class, 'store'])->middleware('permission:consultations.create');
+            Route::put('consultations/{consultation}',  [ConsultationController::class, 'update'])->middleware('permission:consultations.edit');
+            Route::patch('consultations/{consultation}',[ConsultationController::class, 'update'])->middleware('permission:consultations.edit');
         });
 
         // Citas (RF-10/11) — módulo 'appointments'
         Route::middleware('module:appointments')->group(function () {
-            Route::apiResource('appointments', AppointmentController::class);
-            Route::get('appointments/today/list', [AppointmentController::class, 'today']);
+            Route::get('appointments',               [AppointmentController::class, 'index'])->middleware('permission:appointments.view');
+            Route::get('appointments/{appointment}', [AppointmentController::class, 'show'])->middleware('permission:appointments.view');
+            Route::post('appointments',              [AppointmentController::class, 'store'])->middleware('permission:appointments.create');
+            Route::put('appointments/{appointment}', [AppointmentController::class, 'update'])->middleware('permission:appointments.edit');
+            Route::patch('appointments/{appointment}',[AppointmentController::class, 'update'])->middleware('permission:appointments.edit');
+            Route::delete('appointments/{appointment}',[AppointmentController::class, 'destroy'])->middleware('permission:appointments.delete');
+            Route::get('appointments/today/list',    [AppointmentController::class, 'today'])->middleware('permission:appointments.view');
         });
 
         // Ventas y POS (RF-13) — módulo 'sales'
         Route::middleware('module:sales')->group(function () {
-            Route::apiResource('sales', SaleController::class)->only(['index', 'store', 'show']);
-            Route::post('sales/{id}/payments', [SaleController::class, 'addPayment']);
+            Route::get('sales',               [SaleController::class, 'index'])->middleware('permission:sales.view');
+            Route::get('sales/{sale}',        [SaleController::class, 'show'])->middleware('permission:sales.view');
+            Route::post('sales',              [SaleController::class, 'store'])->middleware('permission:sales.create');
+            Route::post('sales/{id}/payments',[SaleController::class, 'addPayment'])->middleware('permission:sales.edit|sales.create');
         });
 
         // Caja registradora (RF-14)
-        Route::get('cash-registers/current',      [CashRegisterController::class, 'current']);
-        Route::get('cash-registers',              [CashRegisterController::class, 'index']);
-        Route::post('cash-registers/open',        [CashRegisterController::class, 'open']);
-        Route::post('cash-registers/{id}/close',  [CashRegisterController::class, 'close']);
+        Route::get('cash-registers/current',      [CashRegisterController::class, 'current'])->middleware('permission:sales.view');
+        Route::get('cash-registers',              [CashRegisterController::class, 'index'])->middleware('permission:sales.view');
+        Route::post('cash-registers/open',        [CashRegisterController::class, 'open'])->middleware('permission:sales.create');
+        Route::post('cash-registers/{id}/close',  [CashRegisterController::class, 'close'])->middleware('permission:sales.create|sales.edit');
 
         // Inventario (RF-15/16) — módulo 'inventory'
         Route::middleware('module:inventory')->group(function () {
-            Route::get('products/categories',      [ProductController::class, 'categories']);
-            Route::post('products/categories',     [ProductController::class, 'storeCategory']);
-            Route::get('products/suppliers',       [ProductController::class, 'suppliers']);
-            Route::post('products/suppliers',      [ProductController::class, 'storeSupplier']);
-            Route::post('products/{id}/adjust-stock', [ProductController::class, 'adjustStock']);
-            Route::apiResource('products', ProductController::class);
+            Route::get('products/categories',      [ProductController::class, 'categories'])->middleware('permission:inventory.view|sales.view');
+            Route::post('products/categories',     [ProductController::class, 'storeCategory'])->middleware('permission:inventory.create');
+            Route::get('products/suppliers',       [ProductController::class, 'suppliers'])->middleware('permission:inventory.view');
+            Route::post('products/suppliers',      [ProductController::class, 'storeSupplier'])->middleware('permission:inventory.create');
+            Route::post('products/{id}/adjust-stock', [ProductController::class, 'adjustStock'])->middleware('permission:inventory.edit');
+            Route::get('products',                 [ProductController::class, 'index'])->middleware('permission:inventory.view|sales.view|sales.create');
+            Route::get('products/{product}',       [ProductController::class, 'show'])->middleware('permission:inventory.view|sales.view');
+            Route::post('products',                [ProductController::class, 'store'])->middleware('permission:inventory.create');
+            Route::put('products/{product}',       [ProductController::class, 'update'])->middleware('permission:inventory.edit');
+            Route::patch('products/{product}',     [ProductController::class, 'update'])->middleware('permission:inventory.edit');
+            Route::delete('products/{product}',    [ProductController::class, 'destroy'])->middleware('permission:inventory.delete');
         });
 
         // Reportes (RF-17) — módulo 'reports'
         Route::middleware('module:reports')->group(function () {
-            Route::get('reports/summary', [ReportController::class, 'summary']);
+            Route::get('reports/summary', [ReportController::class, 'summary'])->middleware('permission:reports.view');
         });
 
         // Peluquería / Grooming — módulo 'grooming'
         Route::middleware('module:grooming')->group(function () {
-            Route::apiResource('grooming', GroomingController::class);
+            Route::get('grooming',             [GroomingController::class, 'index'])->middleware('permission:grooming.view');
+            Route::get('grooming/{grooming}',  [GroomingController::class, 'show'])->middleware('permission:grooming.view');
+            Route::post('grooming',            [GroomingController::class, 'store'])->middleware('permission:grooming.create');
+            Route::put('grooming/{grooming}',  [GroomingController::class, 'update'])->middleware('permission:grooming.edit');
+            Route::patch('grooming/{grooming}',[GroomingController::class, 'update'])->middleware('permission:grooming.edit');
+            Route::delete('grooming/{grooming}',[GroomingController::class, 'destroy'])->middleware('permission:grooming.delete');
         });
 
         // Hotel / Guardería — módulo 'hotel'
         Route::middleware('module:hotel')->group(function () {
-            Route::apiResource('hotel', HotelController::class);
+            Route::get('hotel',          [HotelController::class, 'index'])->middleware('permission:hotel.view');
+            Route::get('hotel/{hotel}',  [HotelController::class, 'show'])->middleware('permission:hotel.view');
+            Route::post('hotel',         [HotelController::class, 'store'])->middleware('permission:hotel.create');
+            Route::put('hotel/{hotel}',  [HotelController::class, 'update'])->middleware('permission:hotel.edit');
+            Route::patch('hotel/{hotel}',[HotelController::class, 'update'])->middleware('permission:hotel.edit');
+            Route::delete('hotel/{hotel}',[HotelController::class, 'destroy'])->middleware('permission:hotel.delete');
         });
 
         // Hospitalización — módulo 'hospitalization'
         Route::middleware('module:hospitalization')->group(function () {
-            Route::apiResource('hospitalization', HospitalizationController::class);
+            Route::get('hospitalization',                    [HospitalizationController::class, 'index'])->middleware('permission:hospitalization.view');
+            Route::get('hospitalization/{hospitalization}',  [HospitalizationController::class, 'show'])->middleware('permission:hospitalization.view');
+            Route::post('hospitalization',                   [HospitalizationController::class, 'store'])->middleware('permission:hospitalization.create');
+            Route::put('hospitalization/{hospitalization}',  [HospitalizationController::class, 'update'])->middleware('permission:hospitalization.edit');
+            Route::patch('hospitalization/{hospitalization}',[HospitalizationController::class, 'update'])->middleware('permission:hospitalization.edit');
+            Route::delete('hospitalization/{hospitalization}',[HospitalizationController::class, 'destroy'])->middleware('permission:hospitalization.delete');
         });
 
         // Recordatorios WhatsApp — módulo 'whatsapp'
         Route::middleware('module:whatsapp')->group(function () {
-            Route::get('whatsapp',            [WhatsappController::class, 'index']);
-            Route::post('whatsapp',           [WhatsappController::class, 'store']);
-            Route::post('whatsapp/{id}/send', [WhatsappController::class, 'send']);
-            Route::delete('whatsapp/{id}',    [WhatsappController::class, 'destroy']);
+            Route::get('whatsapp',            [WhatsappController::class, 'index'])->middleware('permission:whatsapp.view');
+            Route::post('whatsapp',           [WhatsappController::class, 'store'])->middleware('permission:whatsapp.create');
+            Route::post('whatsapp/{id}/send', [WhatsappController::class, 'send'])->middleware('permission:whatsapp.create');
+            Route::delete('whatsapp/{id}',    [WhatsappController::class, 'destroy'])->middleware('permission:whatsapp.delete');
         });
 
         // Telemedicina — módulo 'telemedicina'
         Route::middleware('module:telemedicina')->group(function () {
-            Route::apiResource('telemedicine', TelemedicineController::class);
+            Route::get('telemedicine',               [TelemedicineController::class, 'index'])->middleware('permission:telemedicine.view');
+            Route::get('telemedicine/{telemedicine}',[TelemedicineController::class, 'show'])->middleware('permission:telemedicine.view');
+            Route::post('telemedicine',              [TelemedicineController::class, 'store'])->middleware('permission:telemedicine.create');
+            Route::put('telemedicine/{telemedicine}',[TelemedicineController::class, 'update'])->middleware('permission:telemedicine.edit');
+            Route::patch('telemedicine/{telemedicine}',[TelemedicineController::class, 'update'])->middleware('permission:telemedicine.edit');
+            Route::delete('telemedicine/{telemedicine}',[TelemedicineController::class, 'destroy'])->middleware('permission:telemedicine.delete');
         });
 
         // PDF (RF-18)
@@ -216,18 +262,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('pdf/sales/{id}/receipt',              [PdfController::class, 'receipt']);
 
         // Configuración (RF-19/20)
-        Route::get('settings/clinic',              [SettingController::class, 'clinic']);
-        Route::put('settings/clinic',              [SettingController::class, 'updateClinic']);
-        Route::get('settings/branches',            [SettingController::class, 'branches']);
-        Route::post('settings/branches',           [SettingController::class, 'storeBranch']);
-        Route::put('settings/branches/{id}',       [SettingController::class, 'updateBranch']);
-        Route::get('settings/users',               [SettingController::class, 'users']);
-        Route::post('settings/users',              [SettingController::class, 'storeUser']);
-        Route::put('settings/users/{id}',          [SettingController::class, 'updateUser']);
+        Route::get('settings/clinic',              [SettingController::class, 'clinic'])->middleware('permission:settings.view');
+        Route::put('settings/clinic',              [SettingController::class, 'updateClinic'])->middleware('permission:settings.edit');
+        Route::get('settings/branches',            [SettingController::class, 'branches'])->middleware('permission:branches.view|users.view');
+        Route::post('settings/branches',           [SettingController::class, 'storeBranch'])->middleware('permission:branches.create');
+        Route::put('settings/branches/{id}',       [SettingController::class, 'updateBranch'])->middleware('permission:branches.edit');
+        Route::get('settings/users',               [SettingController::class, 'users'])->middleware('permission:users.view');
+        Route::post('settings/users',              [SettingController::class, 'storeUser'])->middleware('permission:users.create');
+        Route::put('settings/users/{id}',          [SettingController::class, 'updateUser'])->middleware('permission:users.edit');
         Route::get('settings/veterinarians',       [SettingController::class, 'veterinarians']);
-        Route::get('settings/roles',               [SettingController::class, 'roles']);
-        Route::post('settings/roles',              [SettingController::class, 'storeRole']);
-        Route::put('settings/roles/{id}',          [SettingController::class, 'updateRole']);
+        Route::get('settings/roles',               [SettingController::class, 'roles'])->middleware('permission:settings.view|users.view');
+        Route::post('settings/roles',              [SettingController::class, 'storeRole'])->middleware('permission:settings.edit');
+        Route::put('settings/roles/{id}',          [SettingController::class, 'updateRole'])->middleware('permission:settings.edit');
         Route::get('settings/appointment-types',   [SettingController::class, 'appointmentTypes']);
         Route::post('settings/appointment-types',  [SettingController::class, 'storeAppointmentType']);
 

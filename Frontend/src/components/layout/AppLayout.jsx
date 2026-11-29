@@ -125,8 +125,8 @@ export default function AppLayout({ children }) {
           .filter((item) => {
             // 1. Filtrar por módulo activo del tenant
             if (item.module && Array.isArray(user?.tenant?.modules) && !user.tenant.modules.includes(item.module)) return false;
-            // 2. Filtrar por permiso del usuario (si tiene permisos definidos; admin-owner ve todo)
-            if (item.permission && Array.isArray(user?.permissions) && user.permissions.length > 0) {
+            // 2. Filtrar por permiso del usuario (solo super_admin omite validación)
+            if (!isSuperAdmin() && item.permission && Array.isArray(user?.permissions)) {
               if (!hasPermission(item.permission)) return false;
             }
             return true;
@@ -160,7 +160,7 @@ export default function AppLayout({ children }) {
       </nav>
 
       <div className="relative z-10 border-t border-white/10 px-3 py-3 space-y-2">
-        {user?.tenant_id && (
+        {user?.tenant_id && (isSuperAdmin() || hasPermission('settings.view') || hasPermission('users.view') || hasPermission('branches.view')) && (
           <Link
             to="/settings"
             onClick={() => mobile && setSidebarOpen(false)}
@@ -233,7 +233,7 @@ export default function AppLayout({ children }) {
 
           <div className="flex-1" />
 
-          {user?.tenant_id && (
+          {user?.tenant_id && (!Array.isArray(user?.tenant?.modules) || user.tenant.modules.includes('reports')) && (isSuperAdmin() || hasPermission('reports.view')) && (
             <Link
               to="/reports"
               className="relative p-2 rounded-full bg-white border border-blue-100 text-slate-600 hover:bg-blue-50/60 transition-colors shadow-2xs"
@@ -254,7 +254,7 @@ export default function AppLayout({ children }) {
             </span>
           )}
 
-          {user?.tenant_id && (
+          {user?.tenant_id && (!Array.isArray(user?.tenant?.modules) || user.tenant.modules.includes('consultations')) && (isSuperAdmin() || hasPermission('consultations.create')) && (
             <Link
               to="/consultations/new"
               style={{ backgroundColor: primaryColor }}

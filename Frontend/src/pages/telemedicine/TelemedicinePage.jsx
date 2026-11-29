@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { telemedicineApi, petsApi } from '../../api';
 import toast from 'react-hot-toast';
 import { Video, Plus, ExternalLink, CheckCircle2, Trash2, X } from 'lucide-react';
+import { useAuthStore } from '../../store/authStore';
 
 const STATUS_MAP = {
   scheduled:   { label: 'Programada', cls: 'bg-blue-50 text-blue-700' },
@@ -64,12 +65,14 @@ export default function TelemedicinePage() {
             <p className="text-sm text-slate-500">Videoconsultas remotas con propietarios</p>
           </div>
         </div>
-        <button
-          onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700"
-        >
-          <Plus size={17} /> Nueva Videoconsulta
-        </button>
+        {useAuthStore.getState().hasPermission('telemedicine.create') && (
+          <button
+            onClick={() => setModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700"
+          >
+            <Plus size={17} /> Nueva Videoconsulta
+          </button>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -114,14 +117,16 @@ export default function TelemedicinePage() {
                         <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${st.cls}`}>{st.label}</span>
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap space-x-1">
-                        {item.status !== 'completed' && (
+                        {useAuthStore.getState().hasPermission('telemedicine.edit') && item.status !== 'completed' && (
                           <button onClick={() => statusMut.mutate({ id: item.id, status: 'completed' })} title="Finalizar" className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50">
                             <CheckCircle2 size={15} />
                           </button>
                         )}
-                        <button onClick={() => deleteMut.mutate(item.id)} title="Eliminar" className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50">
-                          <Trash2 size={15} />
-                        </button>
+                        {useAuthStore.getState().hasPermission('telemedicine.delete') && (
+                          <button onClick={() => deleteMut.mutate(item.id)} title="Eliminar" className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50">
+                            <Trash2 size={15} />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
