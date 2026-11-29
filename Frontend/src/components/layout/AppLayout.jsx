@@ -10,19 +10,19 @@ import {
 } from 'lucide-react';
 
 const navItems = [
-  { path: '/dashboard',       label: 'Inicio',            icon: Home,          module: null },
-  { path: '/clients',         label: 'Clientes',          icon: Users,         module: 'clients' },
-  { path: '/pets',            label: 'Mascotas',          icon: PawPrint,      module: 'pets' },
-  { path: '/appointments',    label: 'Agenda',            icon: Calendar,      module: 'appointments' },
-  { path: '/consultations',   label: 'Historia Clínica',  icon: FileText,      module: 'consultations' },
-  { path: '/sales',           label: 'Facturación POS',   icon: ShoppingCart,  module: 'sales' },
-  { path: '/inventory',       label: 'Inventario',        icon: Package,       module: 'inventory' },
-  { path: '/reports',         label: 'Reportes',          icon: BarChart2,     module: 'reports' },
-  { path: '/grooming',        label: 'Peluquería',        icon: Scissors,      module: 'grooming' },
-  { path: '/hotel',           label: 'Hotel / Guardería', icon: BedDouble,     module: 'hotel' },
-  { path: '/hospitalization', label: 'Hospitalización',   icon: HeartPulse,    module: 'hospitalization' },
-  { path: '/whatsapp',        label: 'WhatsApp',          icon: MessageCircle, module: 'whatsapp' },
-  { path: '/telemedicine',    label: 'Telemedicina',      icon: Video,         module: 'telemedicina' },
+  { path: '/dashboard',       label: 'Inicio',            icon: Home,          module: null,              permission: null },
+  { path: '/clients',         label: 'Clientes',          icon: Users,         module: 'clients',         permission: 'clients.view' },
+  { path: '/pets',            label: 'Mascotas',          icon: PawPrint,      module: 'pets',            permission: 'pets.view' },
+  { path: '/appointments',    label: 'Agenda',            icon: Calendar,      module: 'appointments',    permission: 'appointments.view' },
+  { path: '/consultations',   label: 'Historia Clínica',  icon: FileText,      module: 'consultations',   permission: 'consultations.view' },
+  { path: '/sales',           label: 'Facturación POS',   icon: ShoppingCart,  module: 'sales',           permission: 'sales.view' },
+  { path: '/inventory',       label: 'Inventario',        icon: Package,       module: 'inventory',       permission: 'inventory.view' },
+  { path: '/reports',         label: 'Reportes',          icon: BarChart2,     module: 'reports',         permission: 'reports.view' },
+  { path: '/grooming',        label: 'Peluquería',        icon: Scissors,      module: 'grooming',        permission: 'grooming.view' },
+  { path: '/hotel',           label: 'Hotel / Guardería', icon: BedDouble,     module: 'hotel',           permission: 'hotel.view' },
+  { path: '/hospitalization', label: 'Hospitalización',   icon: HeartPulse,    module: 'hospitalization', permission: 'hospitalization.view' },
+  { path: '/whatsapp',        label: 'WhatsApp',          icon: MessageCircle, module: 'whatsapp',        permission: 'whatsapp.view' },
+  { path: '/telemedicine',    label: 'Telemedicina',      icon: Video,         module: 'telemedicina',    permission: 'telemedicine.view' },
 ];
 
 const adminItems = [
@@ -59,7 +59,7 @@ export default function AppLayout({ children }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState({ clients: [], pets: [], products: [] });
-  const { user, token, logout, isSuperAdmin, fetchMe } = useAuthStore();
+  const { user, token, logout, isSuperAdmin, fetchMe, hasPermission } = useAuthStore();
   const navigate = useNavigate();
 
   const primaryColor = user?.tenant?.primary_color || '#2563eb';
@@ -122,7 +122,15 @@ export default function AppLayout({ children }) {
 
       <nav className="relative z-10 flex-1 overflow-y-auto px-3 py-4 space-y-1 scrollbar-thin">
         {user?.tenant_id && navItems
-          .filter((item) => !item.module || (Array.isArray(user?.tenant?.modules) ? user.tenant.modules.includes(item.module) : true))
+          .filter((item) => {
+            // 1. Filtrar por módulo activo del tenant
+            if (item.module && Array.isArray(user?.tenant?.modules) && !user.tenant.modules.includes(item.module)) return false;
+            // 2. Filtrar por permiso del usuario (si tiene permisos definidos; admin-owner ve todo)
+            if (item.permission && Array.isArray(user?.permissions) && user.permissions.length > 0) {
+              if (!hasPermission(item.permission)) return false;
+            }
+            return true;
+          })
           .map((item) => (
           <NavItem
             key={item.path}

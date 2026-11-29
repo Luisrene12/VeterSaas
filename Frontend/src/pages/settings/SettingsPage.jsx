@@ -11,6 +11,80 @@ import {
 
 const COLOR_SWATCHES = ['#2563eb', '#059669', '#7c3aed', '#e11d48', '#d97706', '#0f172a'];
 
+// ── Etiquetas en español para cada permiso ──────────────────────────────────
+const PERM_LABELS = {
+  'clients.view':            'Ver Clientes',
+  'clients.create':          'Registrar Clientes',
+  'clients.edit':            'Editar Clientes',
+  'clients.delete':          'Eliminar Clientes',
+  'pets.view':               'Ver Mascotas',
+  'pets.create':             'Registrar Mascotas',
+  'pets.edit':               'Editar Mascotas',
+  'pets.delete':             'Eliminar Mascotas',
+  'consultations.view':      'Ver Historia Clínica',
+  'consultations.create':    'Crear Consultas',
+  'consultations.edit':      'Editar Consultas',
+  'appointments.view':       'Ver Agenda',
+  'appointments.create':     'Crear Citas',
+  'appointments.edit':       'Editar Citas',
+  'appointments.delete':     'Eliminar Citas',
+  'sales.view':              'Ver Ventas / POS',
+  'sales.create':            'Crear Ventas',
+  'sales.edit':              'Editar Ventas',
+  'inventory.view':          'Ver Inventario',
+  'inventory.create':        'Agregar Productos',
+  'inventory.edit':          'Editar Productos',
+  'inventory.delete':        'Eliminar Productos',
+  'reports.view':            'Ver Reportes',
+  'grooming.view':           'Ver Peluquería',
+  'grooming.create':         'Crear Citas Peluquería',
+  'grooming.edit':           'Editar Peluquería',
+  'grooming.delete':         'Eliminar Peluquería',
+  'hotel.view':              'Ver Hotel / Guardería',
+  'hotel.create':            'Crear Reservas Hotel',
+  'hotel.edit':              'Editar Hotel',
+  'hotel.delete':            'Eliminar Hotel',
+  'hospitalization.view':    'Ver Hospitalización',
+  'hospitalization.create':  'Ingresar Pacientes',
+  'hospitalization.edit':    'Editar Hospitalización',
+  'hospitalization.delete':  'Dar de Alta',
+  'whatsapp.view':           'Ver WhatsApp',
+  'whatsapp.create':         'Enviar Mensajes',
+  'whatsapp.delete':         'Eliminar Mensajes',
+  'telemedicine.view':       'Ver Telemedicina',
+  'telemedicine.create':     'Programar Videoconsulta',
+  'telemedicine.edit':       'Editar Telemedicina',
+  'telemedicine.delete':     'Cancelar Videoconsulta',
+  'users.view':              'Ver Usuarios',
+  'users.create':            'Crear Usuarios',
+  'users.edit':              'Editar Usuarios',
+  'users.delete':            'Eliminar Usuarios',
+  'branches.view':           'Ver Sucursales',
+  'branches.create':         'Crear Sucursales',
+  'branches.edit':           'Editar Sucursales',
+  'settings.view':           'Ver Configuración',
+  'settings.edit':           'Editar Configuración',
+};
+
+// Grupos de permisos para mostrarlos por sección
+const PERM_GROUPS = [
+  { label: '👥 Clientes',         prefix: 'clients.' },
+  { label: '🐾 Mascotas',         prefix: 'pets.' },
+  { label: '📋 Historia Clínica', prefix: 'consultations.' },
+  { label: '📅 Agenda',           prefix: 'appointments.' },
+  { label: '💰 Ventas / POS',     prefix: 'sales.' },
+  { label: '📦 Inventario',       prefix: 'inventory.' },
+  { label: '📊 Reportes',         prefix: 'reports.' },
+  { label: '✂️ Peluquería',       prefix: 'grooming.' },
+  { label: '🏨 Hotel',            prefix: 'hotel.' },
+  { label: '🏥 Hospitalización',  prefix: 'hospitalization.' },
+  { label: '💬 WhatsApp',         prefix: 'whatsapp.' },
+  { label: '📹 Telemedicina',     prefix: 'telemedicine.' },
+  { label: '👤 Usuarios',         prefix: 'users.' },
+  { label: '🏢 Sucursales',       prefix: 'branches.' },
+  { label: '⚙️ Configuración',    prefix: 'settings.' },
+];
+
 export default function SettingsPage() {
   const qc = useQueryClient();
   const { fetchMe } = useAuthStore();
@@ -345,7 +419,11 @@ export default function SettingsPage() {
                   </div>
                   <p className="text-xs text-slate-500">{r.permissions?.length || 0} permisos asignados</p>
                   <div className="flex flex-wrap gap-1 pt-2">
-                    {r.permissions?.slice(0, 8).map((p) => <span key={p.id} className="px-2 py-0.5 rounded bg-slate-100 text-[11px] text-slate-600">{p.name}</span>)}
+                    {r.permissions?.slice(0, 8).map((p) => (
+                      <span key={p.id} className="px-2 py-0.5 rounded bg-blue-50 text-[11px] text-blue-700 font-medium">
+                        {PERM_LABELS[p.name] || p.name}
+                      </span>
+                    ))}
                     {r.permissions?.length > 8 && <span className="text-[11px] text-slate-400">+{r.permissions.length - 8} más</span>}
                   </div>
                 </div>
@@ -446,14 +524,66 @@ export default function SettingsPage() {
             <input required value={roleForm.name} onChange={(e) => setRoleForm({ ...roleForm, name: e.target.value })} placeholder="ej. groomer, auxiliar, cajero" className="vet-input" />
           </div>
           <div>
-            <label className="vet-label">Permisos habilitados ({roleForm.permissions.length})</label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-72 overflow-y-auto p-3 rounded-xl bg-slate-50 border border-slate-200">
-              {rolesData?.permissions?.map((p) => (
-                <label key={p.id} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                  <input type="checkbox" checked={roleForm.permissions.includes(p.name)} onChange={() => togglePerm(p.name)} className="rounded text-blue-600" />
-                  <span>{p.name}</span>
-                </label>
-              ))}
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="vet-label mb-0">Permisos habilitados ({roleForm.permissions.length})</label>
+              <div className="flex gap-2 text-xs">
+                <button type="button" onClick={() => setRoleForm((prev) => ({ ...prev, permissions: rolesData?.permissions?.map(p => p.name) || [] }))}
+                  className="text-blue-600 hover:underline font-medium">Seleccionar todo</button>
+                <span className="text-slate-300">|</span>
+                <button type="button" onClick={() => setRoleForm((prev) => ({ ...prev, permissions: [] }))}
+                  className="text-slate-500 hover:underline font-medium">Limpiar</button>
+              </div>
+            </div>
+            <div className="max-h-80 overflow-y-auto rounded-xl bg-slate-50 border border-slate-200 divide-y divide-slate-100">
+              {PERM_GROUPS.map((group) => {
+                const groupPerms = rolesData?.permissions?.filter(p => p.name.startsWith(group.prefix)) || [];
+                if (groupPerms.length === 0) return null;
+                const allChecked = groupPerms.every(p => roleForm.permissions.includes(p.name));
+                return (
+                  <div key={group.prefix} className="p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">{group.label}</span>
+                      <button type="button" onClick={() => {
+                        if (allChecked) {
+                          setRoleForm((prev) => ({ ...prev, permissions: prev.permissions.filter(p => !p.startsWith(group.prefix)) }));
+                        } else {
+                          const toAdd = groupPerms.map(p => p.name).filter(n => !roleForm.permissions.includes(n));
+                          setRoleForm((prev) => ({ ...prev, permissions: [...prev.permissions, ...toAdd] }));
+                        }
+                      }} className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-colors ${allChecked ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'}`}>
+                        {allChecked ? '✓ Todos' : 'Todos'}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {groupPerms.map((p) => (
+                        <label key={p.id} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer hover:text-slate-900 py-0.5">
+                          <input type="checkbox" checked={roleForm.permissions.includes(p.name)} onChange={() => togglePerm(p.name)} className="rounded text-blue-600 w-3.5 h-3.5 shrink-0" />
+                          <span className="leading-tight">{PERM_LABELS[p.name] || p.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+              {/* Permisos sin grupo conocido */}
+              {(() => {
+                const knownPrefixes = PERM_GROUPS.map(g => g.prefix);
+                const other = rolesData?.permissions?.filter(p => !knownPrefixes.some(px => p.name.startsWith(px))) || [];
+                if (other.length === 0) return null;
+                return (
+                  <div className="p-3">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-2 block">Otros</span>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {other.map((p) => (
+                        <label key={p.id} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer py-0.5">
+                          <input type="checkbox" checked={roleForm.permissions.includes(p.name)} onChange={() => togglePerm(p.name)} className="rounded text-blue-600 w-3.5 h-3.5 shrink-0" />
+                          <span>{PERM_LABELS[p.name] || p.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">

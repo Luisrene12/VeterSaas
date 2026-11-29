@@ -2,8 +2,8 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 
-export function ProtectedRoute({ children, requireSuperAdmin = false, requireTenant = false, requiredModule = null }) {
-  const { user, token } = useAuthStore();
+export function ProtectedRoute({ children, requireSuperAdmin = false, requireTenant = false, requiredModule = null, requiredPermission = null }) {
+  const { user, token, hasPermission, isSuperAdmin } = useAuthStore();
   const location = useLocation();
 
   if (!token || !user) {
@@ -18,9 +18,18 @@ export function ProtectedRoute({ children, requireSuperAdmin = false, requireTen
     return <Navigate to="/admin/dashboard" replace />;
   }
 
-  if (requiredModule && user.system_role !== 'super_admin') {
+  // Super admin y admin-owner (sin permisos explícitos asignados) ven todo
+  const isAdmin = user.system_role === 'super_admin' || (user.roles?.includes('admin') && (!user.permissions || user.permissions.length === 0));
+
+  if (requiredModule && !isAdmin) {
     const activeModules = user.tenant?.modules;
     if (Array.isArray(activeModules) && !activeModules.includes(requiredModule)) {
+      return <Navigate to="/dashboard" replace />;
+    }
+  }
+
+  if (requiredPermission && !isAdmin && Array.isArray(user.permissions) && user.permissions.length > 0) {
+    if (!hasPermission(requiredPermission)) {
       return <Navigate to="/dashboard" replace />;
     }
   }

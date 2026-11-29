@@ -55,27 +55,27 @@ function App() {
               <AppLayout>
                 <Routes>
                   <Route path="/dashboard"         element={<DashboardPage />} />
-                  <Route path="/clients"           element={<ProtectedRoute requireTenant requiredModule="clients"><ClientsPage /></ProtectedRoute>} />
-                  <Route path="/clients/new"       element={<ProtectedRoute requireTenant requiredModule="clients"><ClientFormPage /></ProtectedRoute>} />
-                  <Route path="/clients/:id"       element={<ProtectedRoute requireTenant requiredModule="clients"><ClientDetailPage /></ProtectedRoute>} />
-                  <Route path="/clients/:id/edit"  element={<ProtectedRoute requireTenant requiredModule="clients"><ClientFormPage /></ProtectedRoute>} />
-                  <Route path="/pets"              element={<ProtectedRoute requireTenant requiredModule="pets"><PetsPage /></ProtectedRoute>} />
-                  <Route path="/pets/new"          element={<ProtectedRoute requireTenant requiredModule="pets"><PetFormPage /></ProtectedRoute>} />
-                  <Route path="/pets/:id"          element={<ProtectedRoute requireTenant requiredModule="pets"><PetDetailPage /></ProtectedRoute>} />
-                  <Route path="/pets/:id/edit"     element={<ProtectedRoute requireTenant requiredModule="pets"><PetFormPage /></ProtectedRoute>} />
-                  <Route path="/appointments"      element={<ProtectedRoute requireTenant requiredModule="appointments"><AppointmentsPage /></ProtectedRoute>} />
-                  <Route path="/appointments/new"  element={<ProtectedRoute requireTenant requiredModule="appointments"><AppointmentFormPage /></ProtectedRoute>} />
-                  <Route path="/consultations"     element={<ProtectedRoute requireTenant requiredModule="consultations"><ConsultationsPage /></ProtectedRoute>} />
-                  <Route path="/consultations/new" element={<ProtectedRoute requireTenant requiredModule="consultations"><ConsultationFormPage /></ProtectedRoute>} />
-                  <Route path="/sales"             element={<ProtectedRoute requireTenant requiredModule="sales"><SalesPage /></ProtectedRoute>} />
-                  <Route path="/inventory"         element={<ProtectedRoute requireTenant requiredModule="inventory"><InventoryPage /></ProtectedRoute>} />
-                  <Route path="/reports"           element={<ProtectedRoute requireTenant requiredModule="reports"><ReportsPage /></ProtectedRoute>} />
-                  <Route path="/grooming"          element={<ProtectedRoute requireTenant requiredModule="grooming"><GroomingPage /></ProtectedRoute>} />
-                  <Route path="/hotel"             element={<ProtectedRoute requireTenant requiredModule="hotel"><HotelPage /></ProtectedRoute>} />
-                  <Route path="/hospitalization"   element={<ProtectedRoute requireTenant requiredModule="hospitalization"><HospitalizationPage /></ProtectedRoute>} />
-                  <Route path="/whatsapp"          element={<ProtectedRoute requireTenant requiredModule="whatsapp"><WhatsAppPage /></ProtectedRoute>} />
-                  <Route path="/telemedicine"      element={<ProtectedRoute requireTenant requiredModule="telemedicina"><TelemedicinePage /></ProtectedRoute>} />
-                  <Route path="/settings"          element={<ProtectedRoute requireTenant><SettingsPage /></ProtectedRoute>} />
+                  <Route path="/clients"           element={<ProtectedRoute requireTenant requiredModule="clients"         requiredPermission="clients.view">         <ClientsPage />        </ProtectedRoute>} />
+                  <Route path="/clients/new"       element={<ProtectedRoute requireTenant requiredModule="clients"         requiredPermission="clients.create">       <ClientFormPage />     </ProtectedRoute>} />
+                  <Route path="/clients/:id"       element={<ProtectedRoute requireTenant requiredModule="clients"         requiredPermission="clients.view">         <ClientDetailPage />   </ProtectedRoute>} />
+                  <Route path="/clients/:id/edit"  element={<ProtectedRoute requireTenant requiredModule="clients"         requiredPermission="clients.edit">         <ClientFormPage />     </ProtectedRoute>} />
+                  <Route path="/pets"              element={<ProtectedRoute requireTenant requiredModule="pets"            requiredPermission="pets.view">            <PetsPage />           </ProtectedRoute>} />
+                  <Route path="/pets/new"          element={<ProtectedRoute requireTenant requiredModule="pets"            requiredPermission="pets.create">          <PetFormPage />        </ProtectedRoute>} />
+                  <Route path="/pets/:id"          element={<ProtectedRoute requireTenant requiredModule="pets"            requiredPermission="pets.view">            <PetDetailPage />      </ProtectedRoute>} />
+                  <Route path="/pets/:id/edit"     element={<ProtectedRoute requireTenant requiredModule="pets"            requiredPermission="pets.edit">            <PetFormPage />        </ProtectedRoute>} />
+                  <Route path="/appointments"      element={<ProtectedRoute requireTenant requiredModule="appointments"    requiredPermission="appointments.view">    <AppointmentsPage />   </ProtectedRoute>} />
+                  <Route path="/appointments/new"  element={<ProtectedRoute requireTenant requiredModule="appointments"    requiredPermission="appointments.create">  <AppointmentFormPage /></ProtectedRoute>} />
+                  <Route path="/consultations"     element={<ProtectedRoute requireTenant requiredModule="consultations"   requiredPermission="consultations.view">   <ConsultationsPage />  </ProtectedRoute>} />
+                  <Route path="/consultations/new" element={<ProtectedRoute requireTenant requiredModule="consultations"   requiredPermission="consultations.create"> <ConsultationFormPage /></ProtectedRoute>} />
+                  <Route path="/sales"             element={<ProtectedRoute requireTenant requiredModule="sales"           requiredPermission="sales.view">           <SalesPage />          </ProtectedRoute>} />
+                  <Route path="/inventory"         element={<ProtectedRoute requireTenant requiredModule="inventory"       requiredPermission="inventory.view">       <InventoryPage />      </ProtectedRoute>} />
+                  <Route path="/reports"           element={<ProtectedRoute requireTenant requiredModule="reports"         requiredPermission="reports.view">         <ReportsPage />        </ProtectedRoute>} />
+                  <Route path="/grooming"          element={<ProtectedRoute requireTenant requiredModule="grooming"        requiredPermission="grooming.view">        <GroomingPage />       </ProtectedRoute>} />
+                  <Route path="/hotel"             element={<ProtectedRoute requireTenant requiredModule="hotel"           requiredPermission="hotel.view">           <HotelPage />          </ProtectedRoute>} />
+                  <Route path="/hospitalization"   element={<ProtectedRoute requireTenant requiredModule="hospitalization" requiredPermission="hospitalization.view"> <HospitalizationPage /></ProtectedRoute>} />
+                  <Route path="/whatsapp"          element={<ProtectedRoute requireTenant requiredModule="whatsapp"        requiredPermission="whatsapp.view">        <WhatsAppPage />       </ProtectedRoute>} />
+                  <Route path="/telemedicine"      element={<ProtectedRoute requireTenant requiredModule="telemedicina"    requiredPermission="telemedicine.view">    <TelemedicinePage />   </ProtectedRoute>} />
+                  <Route path="/settings"          element={<ProtectedRoute requireTenant>                                                                            <SettingsPage />       </ProtectedRoute>} />
 
                   {/* Super Admin */}
                   <Route path="/admin/dashboard" element={
