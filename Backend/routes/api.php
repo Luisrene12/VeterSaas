@@ -1,0 +1,348 @@
+<?php
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+// Controllers – Auth
+use App\Http\Controllers\Api\AuthController;
+
+// Controllers – V1 (tenants)
+use App\Http\Controllers\Api\V1\ClientController;
+use App\Http\Controllers\Api\V1\PetController;
+use App\Http\Controllers\Api\V1\ConsultationController;
+use App\Http\Controllers\Api\V1\AppointmentController;
+use App\Http\Controllers\Api\V1\SaleController;
+use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\CashRegisterController;
+use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\SettingController;
+use App\Http\Controllers\Api\V1\PdfController;
+use App\Http\Controllers\Api\V1\SearchController;
+use App\Http\Controllers\Api\V1\GroomingController;
+use App\Http\Controllers\Api\V1\HotelController;
+use App\Http\Controllers\Api\V1\HospitalizationController;
+use App\Http\Controllers\Api\V1\WhatsappController;
+use App\Http\Controllers\Api\V1\TelemedicineController;
+
+// Controllers – Admin (Super Admin)
+use App\Http\Controllers\Api\Admin\TenantController;
+use App\Http\Controllers\Api\Admin\PlanController;
+use App\Http\Controllers\Api\Admin\DomainController;
+use App\Http\Controllers\Api\Admin\PaymentController;
+
+/*
+|--------------------------------------------------------------------------
+| Rutas públicas
+|--------------------------------------------------------------------------
+*/
+Route::prefix('auth')->group(function () {
+    Route::post('login', [AuthController::class, 'login']);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Rutas autenticadas
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth:sanctum')->group(function () {
+
+    /* ── Auth ──────────────────────────────────────────── */
+    Route::prefix('auth')->group(function () {
+        Route::post('logout',          [AuthController::class, 'logout']);
+        Route::get('me',               [AuthController::class, 'me']);
+        Route::post('change-password', [AuthController::class, 'changePassword']);
+
+        // 2FA (RF-SA-05)
+        Route::post('2fa/verify',  [AuthController::class, 'verify2fa']);
+        Route::post('2fa/setup',   [AuthController::class, 'setup2fa']);
+        Route::post('2fa/confirm', [AuthController::class, 'confirm2fa']);
+        Route::post('2fa/disable', [AuthController::class, 'disable2fa']);
+    });
+
+    /* ── Super Admin API (/api/admin/*) ─────────────────── */
+    Route::prefix('admin')->middleware('super_admin')->group(function () {
+
+        // Dashboard global (RF-SA-10..15)
+        Route::get('dashboard', [TenantController::class, 'dashboard']);
+
+        // Planes y límites (RF-SA-46..54)
+        Route::get('modules',               [PlanController::class, 'modules']);
+        Route::get('plans',                 [PlanController::class, 'index']);
+        Route::post('plans',                [PlanController::class, 'store']);
+        Route::get('plans/{id}',            [PlanController::class, 'show']);
+        Route::put('plans/{id}',            [PlanController::class, 'update']);
+        Route::put('plans/{id}/limits',     [PlanController::class, 'updateLimits']);
+        Route::put('plans/{id}/modules',    [PlanController::class, 'updateModules']);
+        Route::post('plans/{id}/duplicate', [PlanController::class, 'duplicate']);
+
+        // Gestión de tenants (RF-SA-17..30)
+        Route::get('tenants',                      [TenantController::class, 'index']);
+        Route::post('tenants',                     [TenantController::class, 'store']);
+        Route::get('tenants/{id}',                 [TenantController::class, 'show']);
+        Route::put('tenants/{id}',                 [TenantController::class, 'update']);
+        Route::post('tenants/{id}/suspend',        [TenantController::class, 'suspend']);
+        Route::post('tenants/{id}/reactivate',     [TenantController::class, 'reactivate']);
+        Route::post('tenants/{id}/status',         [TenantController::class, 'changeStatus']);
+        Route::post('tenants/{id}/impersonate',    [TenantController::class, 'impersonate']);
+        Route::post('tenants/{id}/admins',         [TenantController::class, 'storeAdmin']);
+        Route::post('tenants/{id}/notes',          [TenantController::class, 'storeNote']);
+
+        // Módulos por tenant (RF-SA-76..81)
+        Route::put('tenants/{id}/modules',         [TenantController::class, 'updateModules']);
+        Route::post('tenants/{id}/modules/reset',  [TenantController::class, 'resetModules']);
+
+        // Suscripciones (RF-SA-56..67)
+        Route::get('tenants/{id}/subscription',           [TenantController::class, 'subscription']);
+        Route::put('tenants/{id}/subscription',           [TenantController::class, 'upsertSubscription']);
+        Route::post('tenants/{id}/subscription/mark-past-due', [TenantController::class, 'markPastDue']);
+        Route::post('tenants/{id}/subscription/mark-paid',     [TenantController::class, 'markPaid']);
+        Route::post('tenants/{id}/subscription/cancel',        [TenantController::class, 'cancelSubscription']);
+        Route::post('tenants/{id}/subscription/pause',         [TenantController::class, 'pauseSubscription']);
+        Route::post('tenants/{id}/subscription/resume',        [TenantController::class, 'resumeSubscription']);
+
+        // URLs y dominios (RF-SA-31..44)
+        Route::get('tenants/{id}/domains',    [DomainController::class, 'index']);
+        Route::post('tenants/{id}/domains',   [DomainController::class, 'store']);
+        Route::put('tenants/{id}/slug',       [DomainController::class, 'changeSlug']);
+        Route::patch('domains/{id}/toggle',   [DomainController::class, 'toggle']);
+        Route::post('domains/{id}/verify',    [DomainController::class, 'verify']);
+        Route::get('domains',                 [DomainController::class, 'globalList']);
+
+        // Pagos y facturación (RF-SA-68..74)
+        Route::get('payments',                   [PaymentController::class, 'index']);
+        Route::post('payments',                  [PaymentController::class, 'store']);
+        Route::post('payments/{id}/approve',     [PaymentController::class, 'approve']);
+        Route::post('payments/{id}/reject',      [PaymentController::class, 'reject']);
+        Route::get('invoices',                   [PaymentController::class, 'invoices']);
+        Route::get('invoices/{id}/pdf',          [PaymentController::class, 'invoicePdf']);
+
+        // Auditoría y sistema (RF-SA-107..117)
+        Route::get('audit-logs', [TenantController::class, 'auditLogs']);
+        Route::get('plans-list', [TenantController::class, 'plans']);
+    });
+
+    /* ── Tenant API (/api/v1/*) ─────────────────────────── */
+    Route::middleware('tenant')->prefix('v1')->group(function () {
+
+        // Búsqueda global
+        Route::get('search', [SearchController::class, 'global']);
+
+        // Clientes (RF-05/06) — módulo 'clients'
+        Route::middleware('module:clients')->group(function () {
+            Route::apiResource('clients', ClientController::class);
+            Route::get('clients/{id}/pets',                       [ClientController::class, 'pets']);
+            Route::post('clients/{id}/contacts',                  [ClientController::class, 'storeContact']);
+            Route::delete('clients/{id}/contacts/{contactId}',    [ClientController::class, 'deleteContact']);
+        });
+
+        // Mascotas (RF-07..09) — módulo 'pets'
+        Route::middleware('module:pets')->group(function () {
+            Route::apiResource('pets', PetController::class);
+            Route::get('pets/{id}/medical-history',  [PetController::class, 'medicalHistory']);
+            Route::get('pets/{id}/weight-history',   [PetController::class, 'weightHistory']);
+            Route::get('pets/{id}/vaccinations',     [PetController::class, 'vaccinations']);
+            Route::post('pets/{id}/vaccinations',    [PetController::class, 'storeVaccination']);
+        });
+
+        // Consultas (RF-12) — no se eliminan — módulo 'consultations'
+        Route::middleware('module:consultations')->group(function () {
+            Route::apiResource('consultations', ConsultationController::class)->except(['destroy']);
+        });
+
+        // Citas (RF-10/11) — módulo 'appointments'
+        Route::middleware('module:appointments')->group(function () {
+            Route::apiResource('appointments', AppointmentController::class);
+            Route::get('appointments/today/list', [AppointmentController::class, 'today']);
+        });
+
+        // Ventas y POS (RF-13) — módulo 'sales'
+        Route::middleware('module:sales')->group(function () {
+            Route::apiResource('sales', SaleController::class)->only(['index', 'store', 'show']);
+            Route::post('sales/{id}/payments', [SaleController::class, 'addPayment']);
+        });
+
+        // Caja registradora (RF-14)
+        Route::get('cash-registers/current',      [CashRegisterController::class, 'current']);
+        Route::get('cash-registers',              [CashRegisterController::class, 'index']);
+        Route::post('cash-registers/open',        [CashRegisterController::class, 'open']);
+        Route::post('cash-registers/{id}/close',  [CashRegisterController::class, 'close']);
+
+        // Inventario (RF-15/16) — módulo 'inventory'
+        Route::middleware('module:inventory')->group(function () {
+            Route::get('products/categories',      [ProductController::class, 'categories']);
+            Route::post('products/categories',     [ProductController::class, 'storeCategory']);
+            Route::get('products/suppliers',       [ProductController::class, 'suppliers']);
+            Route::post('products/suppliers',      [ProductController::class, 'storeSupplier']);
+            Route::post('products/{id}/adjust-stock', [ProductController::class, 'adjustStock']);
+            Route::apiResource('products', ProductController::class);
+        });
+
+        // Reportes (RF-17) — módulo 'reports'
+        Route::middleware('module:reports')->group(function () {
+            Route::get('reports/summary', [ReportController::class, 'summary']);
+        });
+
+        // Peluquería / Grooming — módulo 'grooming'
+        Route::middleware('module:grooming')->group(function () {
+            Route::apiResource('grooming', GroomingController::class);
+        });
+
+        // Hotel / Guardería — módulo 'hotel'
+        Route::middleware('module:hotel')->group(function () {
+            Route::apiResource('hotel', HotelController::class);
+        });
+
+        // Hospitalización — módulo 'hospitalization'
+        Route::middleware('module:hospitalization')->group(function () {
+            Route::apiResource('hospitalization', HospitalizationController::class);
+        });
+
+        // Recordatorios WhatsApp — módulo 'whatsapp'
+        Route::middleware('module:whatsapp')->group(function () {
+            Route::get('whatsapp',            [WhatsappController::class, 'index']);
+            Route::post('whatsapp',           [WhatsappController::class, 'store']);
+            Route::post('whatsapp/{id}/send', [WhatsappController::class, 'send']);
+            Route::delete('whatsapp/{id}',    [WhatsappController::class, 'destroy']);
+        });
+
+        // Telemedicina — módulo 'telemedicina'
+        Route::middleware('module:telemedicina')->group(function () {
+            Route::apiResource('telemedicine', TelemedicineController::class);
+        });
+
+        // PDF (RF-18)
+        Route::get('pdf/consultations/{id}/prescription', [PdfController::class, 'prescription']);
+        Route::get('pdf/pets/{id}/medical-history',       [PdfController::class, 'medicalHistory']);
+        Route::get('pdf/sales/{id}/receipt',              [PdfController::class, 'receipt']);
+
+        // Configuración (RF-19/20)
+        Route::get('settings/clinic',              [SettingController::class, 'clinic']);
+        Route::put('settings/clinic',              [SettingController::class, 'updateClinic']);
+        Route::get('settings/branches',            [SettingController::class, 'branches']);
+        Route::post('settings/branches',           [SettingController::class, 'storeBranch']);
+        Route::put('settings/branches/{id}',       [SettingController::class, 'updateBranch']);
+        Route::get('settings/users',               [SettingController::class, 'users']);
+        Route::post('settings/users',              [SettingController::class, 'storeUser']);
+        Route::put('settings/users/{id}',          [SettingController::class, 'updateUser']);
+        Route::get('settings/veterinarians',       [SettingController::class, 'veterinarians']);
+        Route::get('settings/roles',               [SettingController::class, 'roles']);
+        Route::post('settings/roles',              [SettingController::class, 'storeRole']);
+        Route::put('settings/roles/{id}',          [SettingController::class, 'updateRole']);
+        Route::get('settings/appointment-types',   [SettingController::class, 'appointmentTypes']);
+        Route::post('settings/appointment-types',  [SettingController::class, 'storeAppointmentType']);
+
+        // Dashboard (RF-03)
+        Route::get('dashboard', function (Request $request) {
+            $tenantId = $request->user()->tenant_id;
+            $today    = now()->toDateString();
+            $range    = $request->get('range', 'today'); // today, week, month
+
+            $salesToday = (float) \App\Models\Sale::where('tenant_id', $tenantId)
+                ->where('status', 'active')->whereDate('created_at', $today)->sum('total');
+
+            $lowStock = \App\Models\Product::where('tenant_id', $tenantId)
+                ->where('manages_stock', true)->whereColumn('stock', '<=', 'min_stock')->count();
+
+            // Serie de ventas (Resumen de Ventas: Ventas Totales vs Ventas por QR)
+            $days = match ($range) {
+                'month' => 30,
+                'week'  => 7,
+                default => 4,
+            };
+            $salesSeries = [];
+            for ($i = $days - 1; $i >= 0; $i--) {
+                $dt = now()->subDays($i);
+                $dStr = $dt->toDateString();
+                $totalDay = (float) \App\Models\Sale::where('tenant_id', $tenantId)
+                    ->where('status', 'active')->whereDate('created_at', $dStr)->sum('total');
+                $qrDay = (float) \App\Models\Payment::where('tenant_id', $tenantId)
+                    ->where('method', 'qr')->whereDate('created_at', $dStr)->sum('amount');
+
+                $salesSeries[] = [
+                    'label' => $dt->format('d/m'),
+                    'full_date' => $dt->format('d/m/Y'),
+                    'total' => round($totalDay, 2),
+                    'qr'    => round($qrDay, 2),
+                ];
+            }
+
+            // Ventas por método de pago (Efectivo, Tarjeta, QR)
+            $periodStart = match ($range) {
+                'month' => now()->subDays(30)->startOfDay(),
+                'week'  => now()->subDays(7)->startOfDay(),
+                default => now()->startOfDay(),
+            };
+            $paymentsByMethod = \App\Models\Payment::where('tenant_id', $tenantId)
+                ->where('created_at', '>=', $periodStart)
+                ->selectRaw('method, SUM(amount) as total')
+                ->groupBy('method')
+                ->pluck('total', 'method');
+
+            $cashTotal = (float) ($paymentsByMethod['cash'] ?? 0);
+            $cardTotal = (float) ($paymentsByMethod['card'] ?? 0);
+            $qrTotal   = (float) ($paymentsByMethod['qr'] ?? 0);
+            $methodsGrandTotal = $cashTotal + $cardTotal + $qrTotal;
+            $denom = $methodsGrandTotal > 0 ? $methodsGrandTotal : 1;
+
+            $paymentMethods = [
+                ['method' => 'cash', 'label' => 'Efectivo', 'total' => round($cashTotal, 2), 'percentage' => round(($cashTotal / $denom) * 100, 1), 'color' => '#3b82f6'],
+                ['method' => 'card', 'label' => 'Tarjeta',  'total' => round($cardTotal, 2), 'percentage' => round(($cardTotal / $denom) * 100, 1), 'color' => '#22c55e'],
+                ['method' => 'qr',   'label' => 'QR',       'total' => round($qrTotal, 2),   'percentage' => round(($qrTotal / $denom) * 100, 1),   'color' => '#a855f7'],
+            ];
+
+            // Productos más vendidos
+            $topProducts = \App\Models\SaleItem::whereHas('sale', fn($q) => $q->where('tenant_id', $tenantId)->where('status', 'active'))
+                ->selectRaw('name, COUNT(*) as sales_count, SUM(total) as total_revenue')
+                ->groupBy('name')
+                ->orderByDesc('total_revenue')
+                ->take(3)
+                ->get()
+                ->map(fn($item) => [
+                    'name'          => $item->name,
+                    'sales_count'   => (int) $item->sales_count,
+                    'total_revenue' => round((float) $item->total_revenue, 2),
+                ]);
+
+            // Últimas ventas
+            $recentSales = \App\Models\Sale::where('tenant_id', $tenantId)
+                ->where('status', 'active')
+                ->with(['items', 'payments'])
+                ->orderByDesc('created_at')
+                ->take(5)
+                ->get()
+                ->map(fn($s) => [
+                    'id'         => $s->id,
+                    'created_at' => $s->created_at,
+                    'item_name'  => $s->items->first()?->name ?? "Venta #{$s->invoice_number}",
+                    'method'     => $s->payments->first()?->method ?? 'cash',
+                    'total'      => round((float) $s->total, 2),
+                ]);
+
+            return response()->json([
+                'today_appointments'   => \App\Models\Appointment::where('tenant_id', $tenantId)->whereDate('scheduled_at', $today)->count(),
+                'waiting_room'         => \App\Models\Appointment::where('tenant_id', $tenantId)->whereDate('scheduled_at', $today)->where('status', 'waiting')->count(),
+                'total_clients'        => \App\Models\Client::where('tenant_id', $tenantId)->count(),
+                'total_pets'           => \App\Models\Pet::where('tenant_id', $tenantId)->count(),
+                'consultations_today'  => \App\Models\Consultation::where('tenant_id', $tenantId)->whereDate('consultation_date', $today)->count(),
+                'pending_vaccinations' => \App\Models\Vaccination::where('tenant_id', $tenantId)->whereDate('next_dose_date', '<=', now()->addDays(7))->where('reminder_sent', false)->count(),
+                'sales_today'          => $salesToday,
+                'low_stock_products'   => $lowStock,
+                'sales_series'         => $salesSeries,
+                'payment_methods'      => $paymentMethods,
+                'methods_total'        => round($methodsGrandTotal, 2),
+                'top_products'         => $topProducts,
+                'recent_sales'         => $recentSales,
+                'recent_appointments'  => \App\Models\Appointment::where('tenant_id', $tenantId)
+                    ->whereDate('scheduled_at', $today)
+                    ->with(['client', 'pet', 'veterinarian', 'appointmentType'])
+                    ->orderBy('scheduled_at')->take(10)->get(),
+            ]);
+        });
+
+        // Catálogos globales
+        Route::get('species', fn() => response()->json(\App\Models\Species::with('breeds')->get()));
+        Route::get('breeds',  fn(Request $r) => response()->json(
+            \App\Models\Breed::when($r->species_id, fn($q, $s) => $q->where('species_id', $s))->get()
+        ));
+    });
+});

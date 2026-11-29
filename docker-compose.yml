@@ -1,0 +1,81 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: vetsaas_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: vetsaas
+      MYSQL_USER: vetsaas
+      MYSQL_PASSWORD: vetsaas_secret
+      MYSQL_ROOT_PASSWORD: root_secret
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_secret"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: vetsaas_phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_USER: vetsaas
+      PMA_PASSWORD: vetsaas_secret
+    ports:
+      - "8080:80"
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: vetsaas_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: "VetSaaS"
+      APP_ENV: local
+      APP_KEY: "base64:cjrPXWIuyfnvDJ3GjkeqjDGv8d543oadX6OpVelnuE4="
+      APP_DEBUG: "true"
+      APP_TIMEZONE: "America/La_Paz"
+      APP_URL: "http://localhost:8000"
+      APP_LOCALE: es
+      APP_FALLBACK_LOCALE: es
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: vetsaas
+      DB_USERNAME: vetsaas
+      DB_PASSWORD: vetsaas_secret
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      SANCTUM_STATEFUL_DOMAINS: "localhost:3000,127.0.0.1:3000"
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: "http://localhost:8000/api"
+    container_name: vetsaas_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  db_data:

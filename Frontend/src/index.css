@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    @apply text-slate-800 antialiased selection:bg-blue-600/15 selection:text-blue-700;
+    background-color: #f0f6ff;
+    background-image:
+      radial-gradient(at 15% 5%, rgba(59, 130, 246, 0.10) 0px, transparent 50%),
+      radial-gradient(at 85% 10%, rgba(96, 165, 250, 0.12) 0px, transparent 45%),
+      radial-gradient(at 50% 100%, rgba(191, 219, 254, 0.35) 0px, transparent 60%);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  * {
+    @apply box-border;
+  }
+}
+
+@layer components {
+  .vet-page {
+    @apply p-4 sm:p-6 max-w-[1440px] mx-auto space-y-5;
+    animation: fadeUp 0.22s ease-out both;
+  }
+  .vet-hero {
+    @apply relative overflow-hidden rounded-3xl border border-blue-100/90 px-6 py-5 shadow-xs;
+    background: linear-gradient(135deg, #eaf2ff 0%, #f4f8ff 55%, #dcebff 100%);
+  }
+  .vet-card {
+    @apply bg-white/95 backdrop-blur-xs rounded-2xl border border-blue-100/80 shadow-xs transition-all duration-200;
+  }
+  .vet-card-hover {
+    @apply bg-white/95 backdrop-blur-xs rounded-2xl border border-blue-100/80 shadow-xs hover:shadow-md hover:border-blue-300/80 hover:-translate-y-0.5 transition-all duration-200;
+  }
+  .vet-input {
+    @apply w-full px-3.5 py-2.5 rounded-xl border border-blue-100 bg-white text-sm text-slate-800 placeholder:text-slate-400 hover:border-blue-200 focus:outline-none focus:ring-4 focus:ring-blue-500/15 focus:border-blue-500 transition-all;
+  }
+  .vet-label {
+    @apply block text-xs font-semibold text-slate-600 mb-1.5 tracking-wide;
+  }
+  .vet-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white text-sm font-semibold shadow-md shadow-blue-500/25 hover:shadow-lg hover:shadow-blue-500/30 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .vet-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-blue-100 hover:border-blue-200 hover:bg-blue-50/40 text-slate-700 text-sm font-semibold shadow-2xs active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50;
+  }
+  .vet-btn-emerald {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-sm font-semibold shadow-md shadow-emerald-500/20 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50;
+  }
+  .vet-table-wrap {
+    @apply bg-white/95 rounded-2xl border border-blue-100/80 shadow-xs overflow-hidden;
+  }
+  .vet-table {
+    @apply w-full text-sm text-left;
+  }
+  .vet-thead {
+    @apply bg-slate-50/80 border-b border-blue-100/70 text-xs font-semibold text-slate-500;
+  }
+  .vet-tbody {
+    @apply divide-y divide-slate-100;
+  }
+  .vet-tr {
+    @apply hover:bg-blue-50/40 transition-colors;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.25);
+    border-radius: 4px;
+  }
+}
