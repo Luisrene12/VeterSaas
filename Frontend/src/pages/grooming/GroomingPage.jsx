@@ -172,7 +172,10 @@ export default function GroomingPage() {
               <label className="block text-xs font-semibold text-slate-700 mb-1">Mascota *</label>
               <select required value={form.pet_id} onChange={(e) => setForm({ ...form, pet_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm">
                 <option value="">Seleccionar mascota...</option>
-                {pets.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.client?.first_name} {p.client?.last_name})</option>)}
+                {pets.map((p) => {
+                  const owner = p.owners?.[0] || p.client;
+                  return <option key={p.id} value={p.id}>{p.name}{owner ? ` (${owner.first_name} ${owner.last_name})` : ''}</option>;
+                })}
               </select>
             </div>
             <div>

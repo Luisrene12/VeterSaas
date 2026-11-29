@@ -46,16 +46,20 @@ class TelemedicineController extends Controller
         ]);
 
         $pet = Pet::where('tenant_id', $tenantId)->findOrFail($data['pet_id']);
+        $clientId = $pet->primaryOwner()?->id ?? $pet->owners()->first()?->id;
+        if (!$clientId) {
+            return response()->json(['message' => 'La mascota seleccionada no tiene un propietario asignado.'], 422);
+        }
         $roomCode = 'vetsaas-' . Str::lower(Str::random(10));
 
         $item = TelemedicineSession::create([
             'tenant_id'       => $tenantId,
             'pet_id'          => $pet->id,
-            'client_id'       => $pet->client_id,
+            'client_id'       => $clientId,
             'veterinarian_id' => $data['veterinarian_id'] ?? $request->user()->id,
             'title'           => $data['title'],
             'scheduled_at'    => $data['scheduled_at'],
-            'meeting_url'     => $data['meeting_url'] ?: "https://meet.jit.si/{$roomCode}",
+            'meeting_url'     => !empty($data['meeting_url']) ? $data['meeting_url'] : "https://meet.jit.si/{$roomCode}",
             'status'          => $data['status'] ?? 'scheduled',
             'notes'           => $data['notes'] ?? null,
         ]);

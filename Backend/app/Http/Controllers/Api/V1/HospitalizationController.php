@@ -45,6 +45,10 @@ class HospitalizationController extends Controller
         ]);
 
         $pet = Pet::where('tenant_id', $tenantId)->findOrFail($data['pet_id']);
+        $clientId = $pet->primaryOwner()?->id ?? $pet->owners()->first()?->id;
+        if (!$clientId) {
+            return response()->json(['message' => 'La mascota seleccionada no tiene un propietario asignado.'], 422);
+        }
         $branchId = $request->user()->branches()->first()?->id
             ?? Branch::where('tenant_id', $tenantId)->value('id');
 
@@ -52,7 +56,7 @@ class HospitalizationController extends Controller
             'tenant_id'       => $tenantId,
             'branch_id'       => $branchId,
             'pet_id'          => $pet->id,
-            'client_id'       => $pet->client_id,
+            'client_id'       => $clientId,
             'veterinarian_id' => $data['veterinarian_id'] ?? $request->user()->id,
             'admitted_at'     => $data['admitted_at'] ?? now(),
             'status'          => $data['status'] ?? 'active',

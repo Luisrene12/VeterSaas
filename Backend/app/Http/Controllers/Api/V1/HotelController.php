@@ -46,12 +46,16 @@ class HotelController extends Controller
         ]);
 
         $pet = Pet::where('tenant_id', $tenantId)->findOrFail($data['pet_id']);
+        $clientId = $pet->primaryOwner()?->id ?? $pet->owners()->first()?->id;
+        if (!$clientId) {
+            return response()->json(['message' => 'La mascota seleccionada no tiene un propietario asignado.'], 422);
+        }
 
         $item = HotelReservation::create([
             'tenant_id'     => $tenantId,
             'branch_id'     => $request->user()->branches()->first()?->id,
             'pet_id'        => $pet->id,
-            'client_id'     => $pet->client_id,
+            'client_id'     => $clientId,
             'room_number'   => $data['room_number'] ?? null,
             'check_in_at'   => $data['check_in_at'],
             'check_out_at'  => $data['check_out_at'],

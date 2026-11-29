@@ -46,12 +46,16 @@ class GroomingController extends Controller
         ]);
 
         $pet = Pet::where('tenant_id', $tenantId)->findOrFail($data['pet_id']);
+        $clientId = $pet->primaryOwner()?->id ?? $pet->owners()->first()?->id;
+        if (!$clientId) {
+            return response()->json(['message' => 'La mascota seleccionada no tiene un propietario asignado.'], 422);
+        }
 
         $item = GroomingAppointment::create([
             'tenant_id'    => $tenantId,
             'branch_id'    => $request->user()->branches()->first()?->id,
             'pet_id'       => $pet->id,
-            'client_id'    => $pet->client_id,
+            'client_id'    => $clientId,
             'groomer_name' => $data['groomer_name'] ?? null,
             'service_type' => $data['service_type'],
             'scheduled_at' => $data['scheduled_at'],
