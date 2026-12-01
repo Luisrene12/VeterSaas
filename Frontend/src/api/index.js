@@ -144,10 +144,13 @@ export const hospitalizationApi = {
 };
 
 export const whatsappApi = {
-  list:   (params) => api.get('/v1/whatsapp', { params }),
-  create: (data)   => api.post('/v1/whatsapp', data),
-  send:   (id)     => api.post(`/v1/whatsapp/${id}/send`),
-  delete: (id)     => api.delete(`/v1/whatsapp/${id}`),
+  sessionStatus:     ()       => api.get('/v1/whatsapp/session'),
+  connectSession:    (data)   => api.post('/v1/whatsapp/session/connect', data),
+  disconnectSession: ()       => api.post('/v1/whatsapp/session/disconnect'),
+  list:              (params) => api.get('/v1/whatsapp', { params }),
+  create:            (data)   => api.post('/v1/whatsapp', data),
+  send:              (id)     => api.post(`/v1/whatsapp/${id}/send`),
+  delete:            (id)     => api.delete(`/v1/whatsapp/${id}`),
 };
 
 export const telemedicineApi = {

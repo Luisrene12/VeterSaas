@@ -49,11 +49,17 @@ export default function TenantDetailPage() {
         status: tenant.status || 'active',
       });
       const latestSub = tenant.subscriptions?.[0];
+      const matchedPlan = plans.find((p) => String(p.id) === String(latestSub?.plan_id || tenant.plan_id));
+      const cycle = latestSub?.billing_cycle || 'monthly';
+      const defaultPrice = matchedPlan
+        ? parseFloat(cycle === 'yearly' ? (matchedPlan.price_yearly ?? matchedPlan.price_monthly * 12) : matchedPlan.price_monthly)
+        : null;
+      const isCustomAmount = latestSub?.amount != null && defaultPrice != null && Math.abs(parseFloat(latestSub.amount) - defaultPrice) > 0.01;
       setSubForm({
         plan_id: latestSub?.plan_id || tenant.plan_id || plans[0]?.id || '',
-        billing_cycle: latestSub?.billing_cycle || 'monthly',
+        billing_cycle: cycle,
         status: latestSub?.status || 'active',
-        amount: latestSub?.amount || '',
+        amount: isCustomAmount ? latestSub.amount : '',
       });
       const modMap = {};
       ALL_MODULES.forEach((m) => {
@@ -184,20 +190,31 @@ export default function TenantDetailPage() {
       )}
 
       {/* Subscriptions */}
-      {tab === 'subscription' && (
+      {tab === 'subscription' && (() => {
+        const selectedPlan = plans.find((p) => String(p.id) === String(subForm.plan_id));
+        const autoPrice = selectedPlan
+          ? (subForm.billing_cycle === 'yearly'
+              ? parseFloat(selectedPlan.price_yearly ?? selectedPlan.price_monthly * 12)
+              : parseFloat(selectedPlan.price_monthly))
+          : 0;
+        return (
         <div className="grid lg:grid-cols-3 gap-6">
-          <form onSubmit={(e) => { e.preventDefault(); saveSubMut.mutate(subForm); }} className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <form onSubmit={(e) => { e.preventDefault(); saveSubMut.mutate({ ...subForm, amount: subForm.amount === '' ? null : subForm.amount }); }} className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <h2 className="font-bold text-slate-900">Configurar Suscripción</h2>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Plan *</label>
-                <select required value={subForm.plan_id} onChange={(e) => setSubForm({ ...subForm, plan_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm">
-                  {plans.map((p) => <option key={p.id} value={p.id}>{p.name} (${p.price_monthly}/mes · ${p.price_yearly}/año)</option>)}
+                <select required value={subForm.plan_id} onChange={(e) => setSubForm({ ...subForm, plan_id: e.target.value, amount: '' })} className="w-full px-3 py-2 rounded-xl border text-sm">
+                  {plans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} (Bs {parseFloat(p.price_monthly).toFixed(0)}/mes · Bs {parseFloat(p.price_yearly || 0).toFixed(0)}/año · {p.max_users < 0 ? '∞' : p.max_users} usr)
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Ciclo de cobro</label>
-                <select value={subForm.billing_cycle} onChange={(e) => setSubForm({ ...subForm, billing_cycle: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm">
+                <select value={subForm.billing_cycle} onChange={(e) => setSubForm({ ...subForm, billing_cycle: e.target.value, amount: '' })} className="w-full px-3 py-2 rounded-xl border text-sm">
                   <option value="monthly">Mensual</option>
                   <option value="yearly">Anual</option>
                 </select>
@@ -214,8 +231,8 @@ export default function TenantDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Monto personalizado (opcional)</label>
-                <input type="number" step="0.01" value={subForm.amount} onChange={(e) => setSubForm({ ...subForm, amount: e.target.value })} placeholder="Automático según plan" className="w-full px-3 py-2 rounded-xl border text-sm" />
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Monto personalizado en Bs (opcional)</label>
+                <input type="number" step="0.01" value={subForm.amount} onChange={(e) => setSubForm({ ...subForm, amount: e.target.value })} placeholder={`Automático: Bs ${autoPrice.toFixed(2)}`} className="w-full px-3 py-2 rounded-xl border text-sm" />
               </div>
             </div>
             <button type="submit" disabled={saveSubMut.isPending} className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">
@@ -228,7 +245,8 @@ export default function TenantDetailPage() {
             {latestSub ? (
               <div className="space-y-2 text-sm">
                 <p><span className="text-slate-500">Plan:</span> <strong>{latestSub.plan?.name}</strong></p>
-                <p><span className="text-slate-500">Monto:</span> <strong>${latestSub.amount} / {latestSub.billing_cycle}</strong></p>
+                <p><span className="text-slate-500">Límite usuarios:</span> <strong>{latestSub.plan?.max_users < 0 ? 'Ilimitados' : `${latestSub.plan?.max_users} usuarios`}</strong></p>
+                <p><span className="text-slate-500">Monto:</span> <strong>Bs {parseFloat(latestSub.amount || 0).toFixed(2)} / {latestSub.billing_cycle === 'yearly' ? 'Anual' : 'Mensual'}</strong></p>
                 <p><span className="text-slate-500">Vencimiento:</span> <strong>{latestSub.current_period_end ? new Date(latestSub.current_period_end).toLocaleDateString('es-BO') : '—'}</strong></p>
               </div>
             ) : <p className="text-xs text-slate-400">Sin suscripción registrada aún.</p>}
@@ -242,7 +260,8 @@ export default function TenantDetailPage() {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Modules / Feature Flags */}
       {tab === 'modules' && (
@@ -285,7 +304,9 @@ export default function TenantDetailPage() {
       {tab === 'info' && (
         <div className="grid md:grid-cols-2 gap-6">
           <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-            <h2 className="font-semibold text-slate-900 flex items-center gap-2"><MapPin size={17} className="text-blue-600" /> Sucursales ({tenant.branches?.length || 0})</h2>
+            <h2 className="font-semibold text-slate-900 flex items-center gap-2">
+              <MapPin size={17} className="text-blue-600" /> Sucursales ({tenant.branches?.length || 0} / {tenant.plan?.max_branches < 0 ? '∞' : (tenant.plan?.max_branches ?? '∞')})
+            </h2>
             {tenant.branches?.map((b) => (
               <div key={b.id} className="p-3 rounded-xl bg-slate-50 text-sm">
                 <p className="font-semibold text-slate-800">{b.name}</p>
@@ -294,7 +315,9 @@ export default function TenantDetailPage() {
             ))}
           </div>
           <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-            <h2 className="font-semibold text-slate-900 flex items-center gap-2"><Users size={17} className="text-purple-600" /> Usuarios ({tenant.users?.length || 0})</h2>
+            <h2 className="font-semibold text-slate-900 flex items-center gap-2">
+              <Users size={17} className="text-purple-600" /> Usuarios ({tenant.users?.length || 0} / {tenant.plan?.max_users < 0 ? '∞' : (tenant.plan?.max_users ?? '∞')})
+            </h2>
             {tenant.users?.map((u) => (
               <div key={u.id} className="p-3 rounded-xl bg-slate-50 text-sm flex justify-between">
                 <div>

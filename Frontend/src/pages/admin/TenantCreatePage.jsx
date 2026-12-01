@@ -67,7 +67,11 @@ export default function TenantCreatePage() {
               <label className="block text-xs font-semibold text-slate-700 mb-1">Plan</label>
               <select value={form.plan_id} onChange={(e) => setForm({ ...form, plan_id: e.target.value })} className="w-full px-3.5 py-2 rounded-xl border text-sm">
                 <option value="">Seleccionar plan...</option>
-                {plans.map((p) => <option key={p.id} value={p.id}>{p.name} (${p.price_monthly}/mes)</option>)}
+                {plans.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} (Bs {parseFloat(p.price_monthly).toFixed(0)}/mes · {p.max_users < 0 ? '∞' : p.max_users} usr)
+                  </option>
+                ))}
               </select>
             </div>
             <div>

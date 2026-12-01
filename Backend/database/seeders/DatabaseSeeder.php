@@ -177,17 +177,21 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        \App\Models\Subscription::firstOrCreate(
+        $demoSub = \App\Models\Subscription::firstOrCreate(
             ['tenant_id' => $tenant->id],
             [
                 'plan_id'              => $plan->id,
                 'billing_cycle'        => 'monthly',
                 'amount'               => $plan->price_monthly,
+                'currency'             => 'BOB',
                 'status'               => 'active',
                 'current_period_start' => now(),
                 'current_period_end'   => now()->addMonth(),
             ]
         );
+        if (in_array((float) $demoSub->amount, [49.0, 99.0, 199.0], true)) {
+            $demoSub->update(['amount' => $plan->price_monthly, 'currency' => 'BOB']);
+        }
 
         $branch = Branch::firstOrCreate(
             ['tenant_id' => $tenant->id, 'name' => 'Sucursal Principal'],

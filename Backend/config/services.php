@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'whatsapp' => [
+        'url'    => env('WHATSAPP_GATEWAY_URL', 'http://whatsapp:3001'),
+        'secret' => env('WHATSAPP_GATEWAY_SECRET', 'vetsaas_wa_secret'),
+    ],
+
 ];

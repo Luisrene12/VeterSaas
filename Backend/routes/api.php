@@ -240,6 +240,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Recordatorios WhatsApp — módulo 'whatsapp'
         Route::middleware('module:whatsapp')->group(function () {
+            Route::get('whatsapp/session',            [WhatsappController::class, 'sessionStatus'])->middleware('permission:whatsapp.view');
+            Route::post('whatsapp/session/connect',   [WhatsappController::class, 'connectSession'])->middleware('permission:whatsapp.create');
+            Route::post('whatsapp/session/disconnect',[WhatsappController::class, 'disconnectSession'])->middleware('permission:whatsapp.create');
             Route::get('whatsapp',            [WhatsappController::class, 'index'])->middleware('permission:whatsapp.view');
             Route::post('whatsapp',           [WhatsappController::class, 'store'])->middleware('permission:whatsapp.create');
             Route::post('whatsapp/{id}/send', [WhatsappController::class, 'send'])->middleware('permission:whatsapp.create');
@@ -303,49 +306,54 @@ Route::middleware('auth:sanctum')->group(function () {
                 $totalDay = (float) \App\Models\Sale::where('tenant_id', $tenantId)
                     ->where('status', 'active')->whereDate('created_at', $dStr)->sum('total');
                 $qrDay = (float) \App\Models\Payment::where('tenant_id', $tenantId)
+                    ->whereHas('sale', fn($q) => $q->where('tenant_id', $tenantId)->where('status', 'active'))
                     ->where('method', 'qr')->whereDate('created_at', $dStr)->sum('amount');
 
                 $salesSeries[] = [
-                    'label' => $dt->format('d/m'),
+                    'label'     => $dt->format('d/m'),
                     'full_date' => $dt->format('d/m/Y'),
-                    'total' => round($totalDay, 2),
-                    'qr'    => round($qrDay, 2),
+                    'total'     => round($totalDay, 2),
+                    'qr'        => round($qrDay, 2),
                 ];
             }
 
-            // Ventas por método de pago (Efectivo, Tarjeta, QR)
+            // Ventas por método de pago (Efectivo, Tarjeta, QR, Transferencia)
             $periodStart = match ($range) {
-                'month' => now()->subDays(30)->startOfDay(),
-                'week'  => now()->subDays(7)->startOfDay(),
+                'month' => now()->subDays(29)->startOfDay(),
+                'week'  => now()->subDays(6)->startOfDay(),
                 default => now()->startOfDay(),
             };
             $paymentsByMethod = \App\Models\Payment::where('tenant_id', $tenantId)
+                ->whereHas('sale', fn($q) => $q->where('tenant_id', $tenantId)->where('status', 'active'))
                 ->where('created_at', '>=', $periodStart)
                 ->selectRaw('method, SUM(amount) as total')
                 ->groupBy('method')
                 ->pluck('total', 'method');
 
-            $cashTotal = (float) ($paymentsByMethod['cash'] ?? 0);
-            $cardTotal = (float) ($paymentsByMethod['card'] ?? 0);
-            $qrTotal   = (float) ($paymentsByMethod['qr'] ?? 0);
-            $methodsGrandTotal = $cashTotal + $cardTotal + $qrTotal;
+            $cashTotal     = (float) ($paymentsByMethod['cash'] ?? 0);
+            $cardTotal     = (float) ($paymentsByMethod['card'] ?? 0);
+            $qrTotal       = (float) ($paymentsByMethod['qr'] ?? 0);
+            $transferTotal = (float) ($paymentsByMethod['transfer'] ?? 0);
+            $methodsGrandTotal = $cashTotal + $cardTotal + $qrTotal + $transferTotal;
             $denom = $methodsGrandTotal > 0 ? $methodsGrandTotal : 1;
 
             $paymentMethods = [
-                ['method' => 'cash', 'label' => 'Efectivo', 'total' => round($cashTotal, 2), 'percentage' => round(($cashTotal / $denom) * 100, 1), 'color' => '#3b82f6'],
-                ['method' => 'card', 'label' => 'Tarjeta',  'total' => round($cardTotal, 2), 'percentage' => round(($cardTotal / $denom) * 100, 1), 'color' => '#22c55e'],
-                ['method' => 'qr',   'label' => 'QR',       'total' => round($qrTotal, 2),   'percentage' => round(($qrTotal / $denom) * 100, 1),   'color' => '#a855f7'],
+                ['method' => 'cash',     'label' => 'Efectivo',      'total' => round($cashTotal, 2),     'percentage' => round(($cashTotal / $denom) * 100, 1),     'color' => '#3b82f6'],
+                ['method' => 'card',     'label' => 'Tarjeta',       'total' => round($cardTotal, 2),     'percentage' => round(($cardTotal / $denom) * 100, 1),     'color' => '#22c55e'],
+                ['method' => 'qr',       'label' => 'QR',            'total' => round($qrTotal, 2),       'percentage' => round(($qrTotal / $denom) * 100, 1),       'color' => '#a855f7'],
+                ['method' => 'transfer', 'label' => 'Transferencia', 'total' => round($transferTotal, 2), 'percentage' => round(($transferTotal / $denom) * 100, 1), 'color' => '#6366f1'],
             ];
 
-            // Productos más vendidos
+            // Productos más vendidos (por cantidad real vendida e ingresos)
             $topProducts = \App\Models\SaleItem::whereHas('sale', fn($q) => $q->where('tenant_id', $tenantId)->where('status', 'active'))
-                ->selectRaw('name, COUNT(*) as sales_count, SUM(total) as total_revenue')
+                ->selectRaw('name, SUM(quantity) as units_sold, COUNT(DISTINCT sale_id) as sales_count, SUM(total) as total_revenue')
                 ->groupBy('name')
                 ->orderByDesc('total_revenue')
-                ->take(3)
+                ->take(5)
                 ->get()
                 ->map(fn($item) => [
                     'name'          => $item->name,
+                    'units_sold'    => (float) $item->units_sold,
                     'sales_count'   => (int) $item->sales_count,
                     'total_revenue' => round((float) $item->total_revenue, 2),
                 ]);
@@ -357,29 +365,58 @@ Route::middleware('auth:sanctum')->group(function () {
                 ->orderByDesc('created_at')
                 ->take(5)
                 ->get()
-                ->map(fn($s) => [
-                    'id'         => $s->id,
-                    'created_at' => $s->created_at,
-                    'item_name'  => $s->items->first()?->name ?? "Venta #{$s->invoice_number}",
-                    'method'     => $s->payments->first()?->method ?? 'cash',
-                    'total'      => round((float) $s->total, 2),
-                ]);
+                ->map(function ($s) {
+                    $firstItem = $s->items->first()?->name ?? "Venta #{$s->invoice_number}";
+                    $extraCount = max(0, $s->items->count() - 1);
+                    return [
+                        'id'         => $s->id,
+                        'created_at' => $s->created_at,
+                        'item_name'  => $extraCount > 0 ? "{$firstItem} (+{$extraCount} más)" : $firstItem,
+                        'method'     => $s->payments->first()?->method ?? 'cash',
+                        'total'      => round((float) $s->total, 2),
+                    ];
+                });
+
+            $todayAppointments = \App\Models\Appointment::where('tenant_id', $tenantId)
+                ->whereDate('scheduled_at', $today)
+                ->whereNotIn('status', ['cancelled', 'no_show'])
+                ->count();
+
+            $upcomingAppointments = \App\Models\Appointment::where('tenant_id', $tenantId)
+                ->where('scheduled_at', '>', now()->endOfDay())
+                ->where('scheduled_at', '<=', now()->addDays(7)->endOfDay())
+                ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
+                ->count();
+
+            $waitingRoom = \App\Models\Appointment::where('tenant_id', $tenantId)
+                ->where('status', 'waiting')
+                ->count();
+
+            $consultationsToday = \App\Models\Consultation::where('tenant_id', $tenantId)
+                ->whereDate('consultation_date', $today)
+                ->count();
+
+            $consultationsTotal = \App\Models\Consultation::where('tenant_id', $tenantId)
+                ->where('created_at', '>=', now()->startOfMonth())
+                ->count();
 
             return response()->json([
-                'today_appointments'   => \App\Models\Appointment::where('tenant_id', $tenantId)->whereDate('scheduled_at', $today)->count(),
-                'waiting_room'         => \App\Models\Appointment::where('tenant_id', $tenantId)->whereDate('scheduled_at', $today)->where('status', 'waiting')->count(),
-                'total_clients'        => \App\Models\Client::where('tenant_id', $tenantId)->count(),
-                'total_pets'           => \App\Models\Pet::where('tenant_id', $tenantId)->count(),
-                'consultations_today'  => \App\Models\Consultation::where('tenant_id', $tenantId)->whereDate('consultation_date', $today)->count(),
-                'pending_vaccinations' => \App\Models\Vaccination::where('tenant_id', $tenantId)->whereDate('next_dose_date', '<=', now()->addDays(7))->where('reminder_sent', false)->count(),
-                'sales_today'          => $salesToday,
-                'low_stock_products'   => $lowStock,
-                'sales_series'         => $salesSeries,
-                'payment_methods'      => $paymentMethods,
-                'methods_total'        => round($methodsGrandTotal, 2),
-                'top_products'         => $topProducts,
-                'recent_sales'         => $recentSales,
-                'recent_appointments'  => \App\Models\Appointment::where('tenant_id', $tenantId)
+                'today_appointments'    => $todayAppointments,
+                'upcoming_appointments' => $upcomingAppointments,
+                'waiting_room'          => $waitingRoom,
+                'total_clients'         => \App\Models\Client::where('tenant_id', $tenantId)->count(),
+                'total_pets'            => \App\Models\Pet::where('tenant_id', $tenantId)->count(),
+                'consultations_today'   => $consultationsToday,
+                'consultations_month'   => $consultationsTotal,
+                'pending_vaccinations'  => \App\Models\Vaccination::where('tenant_id', $tenantId)->whereDate('next_dose_date', '<=', now()->addDays(7))->where('reminder_sent', false)->count(),
+                'sales_today'           => $salesToday,
+                'low_stock_products'    => $lowStock,
+                'sales_series'          => $salesSeries,
+                'payment_methods'       => $paymentMethods,
+                'methods_total'         => round($methodsGrandTotal, 2),
+                'top_products'          => $topProducts,
+                'recent_sales'          => $recentSales,
+                'recent_appointments'   => \App\Models\Appointment::where('tenant_id', $tenantId)
                     ->whereDate('scheduled_at', $today)
                     ->with(['client', 'pet', 'veterinarian', 'appointmentType'])
                     ->orderBy('scheduled_at')->take(10)->get(),

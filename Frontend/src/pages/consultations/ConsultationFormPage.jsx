@@ -5,6 +5,11 @@ import { consultationsApi, clientsApi, openPdfWithAuth } from '../../api';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Stethoscope, Plus, Trash2, Save, Syringe, Pill } from 'lucide-react';
 
+const toLocalDateTime = (d = new Date()) => {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 export default function ConsultationFormPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -14,7 +19,7 @@ export default function ConsultationFormPage() {
     client_id: searchParams.get('client_id') || '',
     pet_id: searchParams.get('pet_id') || '',
     appointment_id: searchParams.get('appointment_id') || '',
-    consultation_date: new Date().toISOString().slice(0, 16),
+    consultation_date: toLocalDateTime(),
     reason: '', anamnesis: '',
     temperature: '', weight: '', heart_rate: '', respiratory_rate: '',
     mucous_membranes: 'Rosadas', hydration: 'Normal', body_condition: 5,
@@ -26,7 +31,7 @@ export default function ConsultationFormPage() {
   const [addVaccine, setAddVaccine] = useState(false);
   const [vaccine, setVaccine] = useState({
     vaccine_name: '', batch_number: '',
-    applied_date: new Date().toISOString().slice(0, 10), next_dose_date: '',
+    applied_date: toLocalDateTime().slice(0, 10), next_dose_date: '',
   });
 
   const { data: clients = [] } = useQuery({ queryKey: ['clients-select'], queryFn: () => clientsApi.list({ per_page: 200 }).then(r => r.data.data) });

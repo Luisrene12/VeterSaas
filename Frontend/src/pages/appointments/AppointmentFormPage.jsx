@@ -5,11 +5,16 @@ import { appointmentsApi, clientsApi, settingsApi } from '../../api';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Calendar, Save } from 'lucide-react';
 
+const toLocalDateTime = (d) => {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 export default function AppointmentFormPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
-  const defaultDate = new Date(Date.now() + 3600000).toISOString().slice(0, 16);
+  const defaultDate = toLocalDateTime(new Date(Date.now() + 3600000));
   const [form, setForm] = useState({
     branch_id: '', client_id: '', pet_id: '', veterinarian_id: '',
     appointment_type_id: '', scheduled_at: defaultDate, duration_minutes: 30, notes: '',
@@ -29,6 +34,7 @@ export default function AppointmentFormPage() {
     mutationFn: (d) => appointmentsApi.create(d),
     onSuccess: () => {
       qc.invalidateQueries(['appointments']);
+      qc.invalidateQueries(['dashboard']);
       toast.success('Cita programada correctamente');
       navigate('/appointments');
     },

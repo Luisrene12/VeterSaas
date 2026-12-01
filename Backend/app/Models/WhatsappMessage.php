@@ -9,7 +9,7 @@ class WhatsappMessage extends Model
 {
     protected $fillable = [
         'tenant_id', 'client_id', 'recipient_name', 'phone',
-        'type', 'message', 'status', 'scheduled_at', 'sent_at',
+        'type', 'message', 'status', 'error_message', 'scheduled_at', 'sent_at',
     ];
 
     protected $casts = [

@@ -22,3 +22,6 @@ Schedule::command('saas:usage:check')->dailyAt('01:00');
 
 // Limpieza de tokens expirados de Sanctum
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+// Recordatorios automáticos diarios de citas y vacunas por WhatsApp
+Schedule::command('whatsapp:send-reminders')->dailyAt('08:30');

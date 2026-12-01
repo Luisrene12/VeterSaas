@@ -61,8 +61,25 @@ services:
       CACHE_STORE: database
       QUEUE_CONNECTION: database
       SANCTUM_STATEFUL_DOMAINS: "localhost:3000,127.0.0.1:3000"
+      WHATSAPP_GATEWAY_URL: "http://whatsapp:3001"
+      WHATSAPP_GATEWAY_SECRET: "vetsaas_wa_secret"
     ports:
       - "8000:8000"
+
+  whatsapp:
+    build:
+      context: ./WhatsAppGateway
+      dockerfile: Dockerfile
+    container_name: vetsaas_whatsapp
+    restart: unless-stopped
+    environment:
+      PORT: 3001
+      SESSIONS_DIR: "/app/sessions"
+      GATEWAY_SECRET: "vetsaas_wa_secret"
+    volumes:
+      - whatsapp_sessions:/app/sessions
+    expose:
+      - "3001"
 
   frontend:
     build:
@@ -79,3 +96,4 @@ services:
 
 volumes:
   db_data:
+  whatsapp_sessions:

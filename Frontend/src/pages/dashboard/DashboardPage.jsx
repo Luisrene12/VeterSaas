@@ -99,8 +99,15 @@ export default function DashboardPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['dashboard', range],
     queryFn: () => dashboardApi.get({ range }).then((r) => r.data),
-    refetchInterval: 60000,
+    refetchInterval: 30000,
+    refetchOnMount: 'always',
   });
+
+  const nameParts = user?.name?.trim().split(/\s+/) || [];
+  const greetingName = (nameParts[0]?.endsWith('.') && nameParts[1])
+    ? `${nameParts[0]} ${nameParts[1]}`
+    : (nameParts[0] || 'Dr.');
+  const periodLabel = range === 'month' ? 'Últimos 30 días' : range === 'week' ? 'Últimos 7 días' : 'Hoy';
 
   if (isLoading) {
     return (
@@ -149,7 +156,7 @@ export default function DashboardPage() {
           </div>
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Hola, {user?.name?.split(' ')[0] || 'Dr.'} 👋
+              Hola, {greetingName} 👋
             </h1>
             <p className="text-sm text-slate-600 capitalize mt-0.5">{today}</p>
           </div>
@@ -173,9 +180,9 @@ export default function DashboardPage() {
 
       {/* 8 KPI Cards (2x4) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={Calendar}      label="Citas hoy"        value={data?.today_appointments}   color="blue"   to="/appointments" />
+        <StatCard icon={Calendar}      label="Citas hoy"        value={data?.today_appointments}   color="blue"   sub={`${data?.upcoming_appointments ?? 0} próximas (7 días)`} to="/appointments" />
         <StatCard icon={Clock}         label="Sala de espera"   value={data?.waiting_room}         color="orange" to="/appointments" />
-        <StatCard icon={Stethoscope}   label="Consultas hoy"    value={data?.consultations_today}  color="green"  to="/consultations" />
+        <StatCard icon={Stethoscope}   label="Consultas hoy"    value={data?.consultations_today}  color="green"  sub={`${data?.consultations_month ?? 0} este mes`} to="/consultations" />
         <StatCard icon={DollarSign}    label="Ventas hoy"       value={`${currency} ${Number(data?.sales_today || 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} color="teal" to="/sales" />
         <StatCard icon={Users}         label="Clientes"         value={data?.total_clients}        color="purple" to="/clients" />
         <StatCard icon={PawPrint}      label="Mascotas"         value={data?.total_pets}           color="blue"   to="/pets" />
@@ -246,11 +253,14 @@ export default function DashboardPage() {
 
         {/* Right: Ventas por Método de Pago */}
         <div className="vet-card p-5 lg:col-span-5 flex flex-col">
-          <div className="flex items-center gap-2.5 mb-4">
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <CreditCard size={18} />
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                <CreditCard size={18} />
+              </div>
+              <h2 className="font-bold text-slate-900 text-base">Ventas por Método de Pago</h2>
             </div>
-            <h2 className="font-bold text-slate-900 text-base">Ventas por Método de Pago</h2>
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">{periodLabel}</span>
           </div>
 
           <div className="flex-1 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -330,7 +340,7 @@ export default function DashboardPage() {
                     <span className="font-semibold text-slate-800 text-sm truncate">{p.name}</span>
                   </div>
                   <div className="flex items-center gap-4 shrink-0">
-                    <span className="text-xs text-slate-500">{p.sales_count} ventas</span>
+                    <span className="text-xs text-slate-500">{Number(p.units_sold ?? p.sales_count)} uds</span>
                     <span className="font-bold text-slate-900 text-sm">
                       {currency} {Number(p.total_revenue).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>

@@ -406,8 +406,17 @@ class TenantController extends Controller
             'grace_days'    => 'nullable|integer|min:0',
         ]);
 
-        $plan     = Plan::findOrFail($data['plan_id']);
-        $amount   = $data['amount'] ?? $plan->price_monthly;
+        $plan      = Plan::findOrFail($data['plan_id']);
+        $oldPlanId = $tenant->plan_id;
+        $defaultAmount = match ($data['billing_cycle']) {
+            'yearly'     => $plan->price_yearly ?? ($plan->price_monthly * 12),
+            'quarterly'  => $plan->price_monthly * 3,
+            'semiannual' => $plan->price_monthly * 6,
+            default      => $plan->price_monthly,
+        };
+        $amount    = (isset($data['amount']) && $data['amount'] !== null && $data['amount'] !== '')
+            ? $data['amount']
+            : $defaultAmount;
         $periodEnd = match ($data['billing_cycle']) {
             'yearly'     => now()->addYear(),
             'quarterly'  => now()->addMonths(3),
@@ -441,9 +450,10 @@ class TenantController extends Controller
         $tenant->transitionTo($tenantStatus, 'Suscripción actualizada manualmente', $request->user()->id);
         $tenant->update(['plan_id' => $plan->id]);
 
-        // Sincronizar módulos del plan
-        if ($tenant->modules()->count() === 0) {
-            $this->syncPlanModules($tenant);
+        // Sincronizar módulos del plan si cambió el plan o no tiene módulos
+        if ($oldPlanId !== $plan->id || $tenant->modules()->count() === 0) {
+            $tenant->modules()->where('source', 'plan')->delete();
+            $this->syncPlanModules($tenant->fresh('plan'));
         }
 
         $sub->logEvent('updated', ['by' => $request->user()->id], $request->user()->id);
