@@ -268,6 +268,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('settings/branches',           [SettingController::class, 'storeBranch'])->middleware('permission:branches.create');
         Route::put('settings/branches/{id}',       [SettingController::class, 'updateBranch'])->middleware('permission:branches.edit');
         Route::get('settings/users',               [SettingController::class, 'users'])->middleware('permission:users.view');
+        Route::get('settings/plan-info',           [SettingController::class, 'planInfo'])->middleware('permission:users.view|branches.view');
         Route::post('settings/users',              [SettingController::class, 'storeUser'])->middleware('permission:users.create');
         Route::put('settings/users/{id}',          [SettingController::class, 'updateUser'])->middleware('permission:users.edit');
         Route::get('settings/veterinarians',       [SettingController::class, 'veterinarians']);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\AppointmentType;
 use Illuminate\Http\Request;
@@ -48,6 +49,17 @@ class SettingController extends Controller
 
     public function storeBranch(Request $request): JsonResponse
     {
+        $tenant = Tenant::with('plan')->find($request->user()->tenant_id);
+        $maxBranches = $tenant?->plan?->max_branches ?? -1;
+        if ($maxBranches > 0) {
+            $currentBranches = Branch::where('tenant_id', $tenant->id)->count();
+            if ($currentBranches >= $maxBranches) {
+                return response()->json([
+                    'message' => "Tu plan {$tenant->plan->name} permite máximo {$maxBranches} sucursales. Actualiza tu plan para agregar más.",
+                ], 422);
+            }
+        }
+
         $data = $request->validate([
             'name'    => 'required|string|max:120',
             'address' => 'nullable|string',
@@ -86,8 +98,43 @@ class SettingController extends Controller
         return response()->json($users);
     }
 
+    /**
+     * Devuelve info del plan actual del tenant (para mostrar límite de usuarios en el frontend).
+     */
+    public function planInfo(Request $request): JsonResponse
+    {
+        $tenant = Tenant::with('plan')->find($request->user()->tenant_id);
+        $plan = $tenant?->plan;
+        $currentUsers = User::where('tenant_id', $tenant->id)->count();
+        $maxUsers = $plan->max_users ?? -1;
+        $currentBranches = Branch::where('tenant_id', $tenant->id)->count();
+        $maxBranches = $plan->max_branches ?? -1;
+
+        return response()->json([
+            'plan_name'        => $plan->name ?? 'Sin plan',
+            'max_users'        => $maxUsers,
+            'current_users'    => $currentUsers,
+            'can_add_user'     => $maxUsers < 0 || $currentUsers < $maxUsers,
+            'max_branches'     => $maxBranches,
+            'current_branches' => $currentBranches,
+            'can_add_branch'   => $maxBranches < 0 || $currentBranches < $maxBranches,
+        ]);
+    }
+
     public function storeUser(Request $request): JsonResponse
     {
+        // ── Verificar límite de usuarios del plan ──
+        $tenant = Tenant::with('plan')->find($request->user()->tenant_id);
+        $maxUsers = $tenant?->plan?->max_users ?? -1;
+        if ($maxUsers > 0) {
+            $currentCount = User::where('tenant_id', $tenant->id)->count();
+            if ($currentCount >= $maxUsers) {
+                return response()->json([
+                    'message' => "Tu plan {$tenant->plan->name} permite máximo {$maxUsers} usuarios. Actualiza tu plan para agregar más.",
+                ], 422);
+            }
+        }
+
         $data = $request->validate([
             'name'       => 'required|string|max:120',
             'email'      => 'required|email|unique:users,email',

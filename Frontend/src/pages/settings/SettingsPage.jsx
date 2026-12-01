@@ -117,6 +117,7 @@ export default function SettingsPage() {
   const { data: branches = [] } = useQuery({ queryKey: ['branches'], queryFn: () => settingsApi.branches().then(r => r.data), enabled: canViewBranches || canViewUsers });
   const { data: users = [] } = useQuery({ queryKey: ['settings-users'], queryFn: () => settingsApi.users().then(r => r.data), enabled: canViewUsers });
   const { data: rolesData } = useQuery({ queryKey: ['settings-roles'], queryFn: () => settingsApi.roles().then(r => r.data), enabled: canViewRoles });
+  const { data: planInfo } = useQuery({ queryKey: ['settings-plan-info'], queryFn: () => settingsApi.planInfo().then(r => r.data), enabled: canViewUsers || canViewBranches });
 
   useEffect(() => {
     if (clinic) {
@@ -135,13 +136,15 @@ export default function SettingsPage() {
 
   const createBranchMut = useMutation({
     mutationFn: (d) => settingsApi.createBranch(d),
-    onSuccess: () => { qc.invalidateQueries(['branches']); setBranchModal(false); setBranchForm({ name: '', address: '', city: '', phone: '' }); toast.success('Sucursal creada'); },
+    onSuccess: () => { qc.invalidateQueries(['branches']); qc.invalidateQueries(['settings-plan-info']); setBranchModal(false); setBranchForm({ name: '', address: '', city: '', phone: '' }); toast.success('Sucursal creada'); },
+    onError: (e) => toast.error(e.response?.data?.message || 'Error al crear sucursal'),
   });
 
   const saveUserMut = useMutation({
     mutationFn: (d) => editingUser ? settingsApi.updateUser(editingUser.id, d) : settingsApi.createUser(d),
     onSuccess: () => {
       qc.invalidateQueries(['settings-users']);
+      qc.invalidateQueries(['settings-plan-info']);
       setUserModal(false);
       setEditingUser(null);
       toast.success(editingUser ? 'Usuario actualizado' : 'Usuario creado');
@@ -360,11 +363,29 @@ export default function SettingsPage() {
 
       {tab === 'branches' && (
         <div className="space-y-4">
-          {canCreateBranch && (
-            <div className="flex justify-end">
-              <button onClick={() => setBranchModal(true)} className="vet-btn-primary"><Plus size={16} /> Nueva Sucursal</button>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {planInfo && (
+              <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border ${
+                planInfo.can_add_branch
+                  ? 'bg-blue-50 text-blue-700 border-blue-200'
+                  : 'bg-amber-50 text-amber-800 border-amber-200'
+              }`}>
+                <MapPin size={14} />
+                Sucursales: {planInfo.current_branches} / {planInfo.max_branches < 0 ? '∞' : planInfo.max_branches} (Plan {planInfo.plan_name})
+                {!planInfo.can_add_branch && ' — Límite alcanzado'}
+              </div>
+            )}
+            {canCreateBranch && (
+              <button
+                onClick={() => setBranchModal(true)}
+                disabled={planInfo && !planInfo.can_add_branch}
+                title={planInfo && !planInfo.can_add_branch ? `Tu plan ${planInfo.plan_name} permite máximo ${planInfo.max_branches} sucursales` : ''}
+                className="vet-btn-primary ml-auto disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Plus size={16} /> Nueva Sucursal
+              </button>
+            )}
+          </div>
           <div className="grid sm:grid-cols-2 gap-4">
             {branches.map((b) => (
               <div key={b.id} className="vet-card p-5">
@@ -382,11 +403,29 @@ export default function SettingsPage() {
 
       {tab === 'users' && (
         <div className="space-y-4">
-          {canCreateUser && (
-            <div className="flex justify-end">
-              <button onClick={openCreateUser} className="vet-btn-primary"><Plus size={16} /> Nuevo Usuario</button>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {planInfo && (
+              <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border ${
+                planInfo.can_add_user
+                  ? 'bg-blue-50 text-blue-700 border-blue-200'
+                  : 'bg-amber-50 text-amber-800 border-amber-200'
+              }`}>
+                <Users size={14} />
+                Usuarios: {planInfo.current_users} / {planInfo.max_users < 0 ? '∞' : planInfo.max_users} (Plan {planInfo.plan_name})
+                {!planInfo.can_add_user && ' — Actualiza tu plan para agregar más'}
+              </div>
+            )}
+            {canCreateUser && (
+              <button
+                onClick={openCreateUser}
+                disabled={planInfo && !planInfo.can_add_user}
+                title={planInfo && !planInfo.can_add_user ? `Tu plan ${planInfo.plan_name} permite máximo ${planInfo.max_users} usuarios` : ''}
+                className="vet-btn-primary ml-auto disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Plus size={16} /> Nuevo Usuario
+              </button>
+            )}
+          </div>
           <div className="vet-card overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500">

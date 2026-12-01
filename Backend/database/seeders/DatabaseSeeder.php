@@ -78,40 +78,67 @@ class DatabaseSeeder extends Seeder
             'sales.view','sales.create',
         ]);
 
-        // ---- Plans ----
-        Plan::firstOrCreate(['slug' => 'basico'], [
+        // ---- Plans (Bolivia — BOB) ----
+        $planBasico = Plan::updateOrCreate(['slug' => 'basico'], [
             'name'          => 'Básico',
-            'price_monthly' => 49,
-            'price_yearly'  => 490,
-            'max_users'     => 3,
+            'description'   => 'Consultorio veterinario independiente o pequeño',
+            'price_monthly' => 150,
+            'price_yearly'  => 1500,
+            'max_users'     => 2,
             'max_branches'  => 1,
-            'max_pets'      => 500,
+            'max_pets'      => -1,
             'max_storage_mb'=> 500,
+            'sort_order'    => 1,
+            'color'         => '#0ea5e9',
+            'status'        => 'active',
+            'is_active'     => true,
+            'is_public'     => true,
             'features'      => ['clients','pets','consultations','appointments'],
         ]);
 
-        Plan::firstOrCreate(['slug' => 'pro'], [
+        $planPro = Plan::updateOrCreate(['slug' => 'pro'], [
             'name'          => 'Pro',
-            'price_monthly' => 99,
-            'price_yearly'  => 990,
-            'max_users'     => 10,
+            'description'   => 'Clínica mediana con atención médica, farmacia y peluquería',
+            'price_monthly' => 300,
+            'price_yearly'  => 3000,
+            'max_users'     => 5,
             'max_branches'  => 3,
-            'max_pets'      => 2000,
+            'max_pets'      => -1,
             'max_storage_mb'=> 2048,
-            'features'      => ['clients','pets','consultations','appointments','sales','inventory','reports'],
+            'sort_order'    => 2,
+            'color'         => '#2563eb',
+            'status'        => 'active',
+            'is_active'     => true,
+            'is_public'     => true,
+            'features'      => ['clients','pets','consultations','appointments','sales','inventory','reports','grooming'],
         ]);
 
-        Plan::firstOrCreate(['slug' => 'premium'], [
+        $planPremium = Plan::updateOrCreate(['slug' => 'premium'], [
             'name'          => 'Premium',
-            'price_monthly' => 199,
-            'price_yearly'  => 1990,
+            'description'   => 'Hospital veterinario 24h o centro integral multi-sucursal',
+            'price_monthly' => 500,
+            'price_yearly'  => 5000,
             'max_users'     => -1, // unlimited
             'max_branches'  => -1,
             'max_pets'      => -1,
             'max_storage_mb'=> 10240,
+            'sort_order'    => 3,
+            'color'         => '#7c3aed',
+            'status'        => 'active',
+            'is_active'     => true,
+            'is_public'     => true,
             'features'      => ['clients','pets','consultations','appointments','sales','inventory',
-                                'reports','grooming','hotel','hospitalization','whatsapp'],
+                                'reports','grooming','hotel','hospitalization','whatsapp','telemedicina'],
         ]);
+
+        foreach ([$planBasico, $planPro, $planPremium] as $p) {
+            foreach (['users' => $p->max_users, 'branches' => $p->max_branches, 'pets' => $p->max_pets] as $key => $val) {
+                \App\Models\PlanLimit::updateOrCreate(
+                    ['plan_id' => $p->id, 'key' => $key],
+                    ['value' => $val > 0 ? $val : null, 'on_exceed' => 'block']
+                );
+            }
+        }
 
         // ---- Super Admin User ----
         $superUser = User::firstOrCreate(

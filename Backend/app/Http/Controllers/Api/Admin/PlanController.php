@@ -26,18 +26,30 @@ class PlanController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'name'        => 'required|string|max:80',
-            'slug'        => 'required|string|unique:plans,slug|alpha_dash',
-            'description' => 'nullable|string',
-            'status'      => 'in:active,hidden,archived',
-            'is_public'   => 'boolean',
-            'sort_order'  => 'integer',
-            'color'       => 'nullable|string|max:20',
+            'name'          => 'required|string|max:80',
+            'slug'          => 'required|string|unique:plans,slug|alpha_dash',
+            'description'   => 'nullable|string',
+            'status'        => 'in:active,hidden,archived',
+            'is_public'     => 'boolean',
+            'sort_order'    => 'integer',
+            'color'         => 'nullable|string|max:20',
             'price_monthly' => 'required|numeric|min:0',
             'price_yearly'  => 'nullable|numeric|min:0',
+            'max_users'     => 'nullable|integer|min:-1',
+            'max_branches'  => 'nullable|integer|min:-1',
+            'max_pets'      => 'nullable|integer|min:-1',
+            'features'      => 'nullable|array',
+            'features.*'    => 'string',
         ]);
 
+        $data['max_users']    = $data['max_users'] ?? -1;
+        $data['max_branches'] = $data['max_branches'] ?? 1;
+        $data['max_pets']     = $data['max_pets'] ?? -1;
+        $data['is_active']    = ($data['status'] ?? 'active') === 'active';
+
         $plan = Plan::create($data);
+        $this->syncPlanLimitsFromColumns($plan);
+
         return response()->json($plan->load(['limits', 'modules']), 201);
     }
 
@@ -61,8 +73,20 @@ class PlanController extends Controller
             'color'         => 'nullable|string|max:20',
             'price_monthly' => 'sometimes|numeric|min:0',
             'price_yearly'  => 'nullable|numeric|min:0',
+            'max_users'     => 'nullable|integer|min:-1',
+            'max_branches'  => 'nullable|integer|min:-1',
+            'max_pets'      => 'nullable|integer|min:-1',
+            'features'      => 'nullable|array',
+            'features.*'    => 'string',
         ]);
+
+        if (isset($data['status'])) {
+            $data['is_active'] = $data['status'] === 'active';
+        }
+
         $plan->update($data);
+        $this->syncPlanLimitsFromColumns($plan);
+
         return response()->json($plan->fresh(['limits', 'modules', 'prices']));
     }
 
@@ -77,14 +101,40 @@ class PlanController extends Controller
             'limits.*.on_exceed'=> 'in:block,warn,charge',
         ]);
 
+        $columnUpdates = [];
         foreach ($data['limits'] as $limit) {
             PlanLimit::updateOrCreate(
                 ['plan_id' => $plan->id, 'key' => $limit['key']],
                 ['value' => $limit['value'] ?? null, 'on_exceed' => $limit['on_exceed'] ?? 'block']
             );
+            if ($limit['key'] === 'users') {
+                $columnUpdates['max_users'] = $limit['value'] ?? -1;
+            } elseif ($limit['key'] === 'branches') {
+                $columnUpdates['max_branches'] = $limit['value'] ?? -1;
+            } elseif ($limit['key'] === 'pets') {
+                $columnUpdates['max_pets'] = $limit['value'] ?? -1;
+            }
+        }
+        if (!empty($columnUpdates)) {
+            $plan->update($columnUpdates);
         }
 
         return response()->json($plan->fresh(['limits']));
+    }
+
+    private function syncPlanLimitsFromColumns(Plan $plan): void
+    {
+        $map = [
+            'users'    => $plan->max_users,
+            'branches' => $plan->max_branches,
+            'pets'     => $plan->max_pets,
+        ];
+        foreach ($map as $key => $val) {
+            PlanLimit::updateOrCreate(
+                ['plan_id' => $plan->id, 'key' => $key],
+                ['value' => ($val !== null && $val >= 0) ? $val : null, 'on_exceed' => 'block']
+            );
+        }
     }
 
     /* PUT /api/admin/plans/{id}/modules — RF-SA-49 */

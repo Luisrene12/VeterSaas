@@ -165,6 +165,7 @@ export const settingsApi = {
   createBranch:         (d)      => api.post('/v1/settings/branches', d),
   updateBranch:         (id, d)  => api.put(`/v1/settings/branches/${id}`, d),
   users:                ()       => api.get('/v1/settings/users'),
+  planInfo:             ()       => api.get('/v1/settings/plan-info'),
   createUser:           (d)      => api.post('/v1/settings/users', d),
   updateUser:           (id, d)  => api.put(`/v1/settings/users/${id}`, d),
   veterinarians:        ()       => api.get('/v1/settings/veterinarians'),
