@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { clientsApi } from '../../api';
 import { Link } from 'react-router-dom';
 import SparkKpiCard from '../../components/ui/SparkKpiCard';
-import { Plus, Search, Users, Phone, PawPrint, Edit, Trash2, UserPlus, Eye, Mail, X } from 'lucide-react';
+import Modal from '../../components/ui/Modal';
+import { Plus, Search, Users, Phone, PawPrint, Edit, Trash2, UserPlus, Eye, Mail, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../store/authStore';
 
@@ -19,7 +20,7 @@ export default function ClientsPage() {
 
   const [quick, setQuick] = useState({
     first_name: '', last_name: '', document_type: 'CI', document_number: '',
-    phone: '', email: '', address: '',
+    phone: '', whatsapp: '', email: '', address: '', notes: '', data_consent: true,
   });
 
   const { data, isLoading } = useQuery({
@@ -33,7 +34,10 @@ export default function ClientsPage() {
     onSuccess: () => {
       qc.invalidateQueries(['clients']);
       qc.invalidateQueries(['dashboard']);
-      setQuick({ first_name: '', last_name: '', document_type: 'CI', document_number: '', phone: '', email: '', address: '' });
+      setQuick({
+        first_name: '', last_name: '', document_type: 'CI', document_number: '',
+        phone: '', whatsapp: '', email: '', address: '', notes: '', data_consent: true,
+      });
       setShowQuickForm(false);
       toast.success('Cliente registrado');
     },
@@ -76,11 +80,11 @@ export default function ClientsPage() {
         {canCreate && (
           <button
             type="button"
-            onClick={() => setShowQuickForm(v => !v)}
+            onClick={() => setShowQuickForm(true)}
             className="vet-btn-primary relative z-10 shrink-0"
           >
-            {showQuickForm ? <X size={17} /> : <UserPlus size={17} />}
-            {showQuickForm ? 'Cerrar Registro' : 'Registrar Cliente'}
+            <UserPlus size={17} />
+            Registrar Cliente
           </button>
         )}
       </div>
@@ -93,35 +97,71 @@ export default function ClientsPage() {
         <SparkKpiCard icon={Phone} label="Activos Hoy" value={clients.length} color="amber" />
       </div>
 
-      {/* Registro rápido desplegable en una línea */}
-      {showQuickForm && (
+      {/* Modal de Registro de Cliente */}
+      <Modal open={showQuickForm} onClose={() => setShowQuickForm(false)} title="Registrar Nuevo Cliente" size="lg">
         <form
           onSubmit={(e) => { e.preventDefault(); quickCreateMut.mutate(quick); }}
-          className="vet-card p-4 space-y-2.5 animate-fade-up border-blue-200"
+          className="space-y-4"
         >
-          <div className="flex items-center gap-2 text-xs font-bold text-blue-600 uppercase tracking-wider px-1">
-            <UserPlus size={14} /> Registrar Nuevo Cliente
-          </div>
-          <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-2">
-            <input required placeholder="Nombre *" value={quick.first_name} onChange={(e) => setQuick({ ...quick, first_name: e.target.value })} className="flex-1 min-w-0 vet-input py-2" />
-            <input required placeholder="Apellido *" value={quick.last_name} onChange={(e) => setQuick({ ...quick, last_name: e.target.value })} className="flex-1 min-w-0 vet-input py-2" />
-            <div className="flex gap-1 shrink-0">
-              <select value={quick.document_type} onChange={(e) => setQuick({ ...quick, document_type: e.target.value })} className="vet-input w-20 py-2 px-2">
-                <option value="CI">CI</option>
-                <option value="NIT">NIT</option>
-                <option value="PASSPORT">Pas.</option>
-              </select>
-              <input placeholder="N° Doc" value={quick.document_number} onChange={(e) => setQuick({ ...quick, document_number: e.target.value })} className="w-28 vet-input py-2" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="vet-label">Nombre(s) *</label>
+              <input required value={quick.first_name} onChange={(e) => setQuick({ ...quick, first_name: e.target.value })} placeholder="Ej: María Fernanda" className="vet-input" />
             </div>
-            <input placeholder="Teléfono" value={quick.phone} onChange={(e) => setQuick({ ...quick, phone: e.target.value })} className="w-full xl:w-32 vet-input py-2" />
-            <input type="email" placeholder="Email" value={quick.email} onChange={(e) => setQuick({ ...quick, email: e.target.value })} className="flex-1 min-w-0 vet-input py-2" />
-            <input placeholder="Dirección" value={quick.address} onChange={(e) => setQuick({ ...quick, address: e.target.value })} className="flex-1 min-w-0 vet-input py-2" />
-            <button type="submit" disabled={quickCreateMut.isPending} className="vet-btn-primary py-2 shrink-0">
-              <Plus size={16} /> {quickCreateMut.isPending ? 'Guardando...' : 'Guardar'}
-            </button>
+            <div>
+              <label className="vet-label">Apellido(s) *</label>
+              <input required value={quick.last_name} onChange={(e) => setQuick({ ...quick, last_name: e.target.value })} placeholder="Ej: López" className="vet-input" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="vet-label">Documento (Tipo y N°)</label>
+              <div className="flex gap-2">
+                <select value={quick.document_type} onChange={(e) => setQuick({ ...quick, document_type: e.target.value })} className="w-24 px-2 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-sm">
+                  <option value="CI">CI</option>
+                  <option value="NIT">NIT</option>
+                  <option value="PASSPORT">Pas.</option>
+                </select>
+                <input value={quick.document_number} onChange={(e) => setQuick({ ...quick, document_number: e.target.value })} placeholder="Número de documento" className="vet-input flex-1" />
+              </div>
+            </div>
+            <div>
+              <label className="vet-label">Teléfono / WhatsApp</label>
+              <input value={quick.phone} onChange={(e) => setQuick({ ...quick, phone: e.target.value, whatsapp: e.target.value })} placeholder="Ej: 71234567" className="vet-input" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="vet-label">Correo electrónico</label>
+              <input type="email" value={quick.email} onChange={(e) => setQuick({ ...quick, email: e.target.value })} placeholder="correo@ejemplo.com" className="vet-input" />
+            </div>
+            <div>
+              <label className="vet-label">Dirección</label>
+              <input value={quick.address} onChange={(e) => setQuick({ ...quick, address: e.target.value })} placeholder="Av. / Calle / Zona..." className="vet-input" />
+            </div>
+          </div>
+
+          <div>
+            <label className="vet-label">Notas internas</label>
+            <input value={quick.notes} onChange={(e) => setQuick({ ...quick, notes: e.target.value })} placeholder="Observaciones sobre el propietario..." className="vet-input" />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer">
+              <input type="checkbox" checked={quick.data_consent} onChange={(e) => setQuick({ ...quick, data_consent: e.target.checked })} className="rounded text-blue-600" />
+              Autoriza recordatorios por WhatsApp/Email
+            </label>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setShowQuickForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancelar</button>
+              <button type="submit" disabled={quickCreateMut.isPending} className="vet-btn-primary">
+                <Save size={16} /> {quickCreateMut.isPending ? 'Guardando...' : 'Guardar Cliente'}
+              </button>
+            </div>
           </div>
         </form>
-      )}
+      </Modal>
 
       {/* Search */}
       <div className="relative max-w-xl">
