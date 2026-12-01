@@ -2,24 +2,40 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { groomingApi, petsApi } from '../../api';
 import toast from 'react-hot-toast';
-import { Scissors, Plus, Search, Trash2, CheckCircle2, Clock, Play, X } from 'lucide-react';
+import SparkKpiCard from '../../components/ui/SparkKpiCard';
+import Modal from '../../components/ui/Modal';
+import {
+  Scissors, Plus, Search, Trash2, CheckCircle2, Clock, Play,
+  Calendar, DollarSign, PawPrint, Save
+} from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 
 const STATUS_MAP = {
-  scheduled:   { label: 'Programada',  cls: 'bg-blue-50 text-blue-700' },
-  in_progress: { label: 'En Proceso',  cls: 'bg-amber-50 text-amber-700' },
-  completed:   { label: 'Completada',  cls: 'bg-emerald-50 text-emerald-700' },
-  cancelled:   { label: 'Cancelada',   cls: 'bg-rose-50 text-rose-700' },
+  scheduled:   { label: 'Programada',  cls: 'bg-blue-50 text-blue-700 border-blue-200/70' },
+  in_progress: { label: 'En espera',   cls: 'bg-amber-50 text-amber-700 border-amber-200/70' },
+  completed:   { label: 'Completada',  cls: 'bg-emerald-50 text-emerald-700 border-emerald-200/70' },
+  cancelled:   { label: 'Cancelada',   cls: 'bg-rose-50 text-rose-700 border-rose-200/70' },
+};
+
+const toLocalDateTime = (d = new Date()) => {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
 export default function GroomingPage() {
   const qc = useQueryClient();
+  const { hasPermission } = useAuthStore();
+  const canCreate = hasPermission('grooming.create');
+  const canEdit   = hasPermission('grooming.edit');
+  const canDelete = hasPermission('grooming.delete');
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [period, setPeriod] = useState('all'); // all, today, week, month
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({
     pet_id: '', service_type: 'Baño y Corte', groomer_name: '',
-    scheduled_at: new Date().toISOString().slice(0, 16), price: '80', notes: '',
+    scheduled_at: toLocalDateTime(), price: '80', notes: '',
   });
 
   const { data, isLoading } = useQuery({
@@ -53,106 +69,211 @@ export default function GroomingPage() {
     onSuccess: () => { qc.invalidateQueries(['grooming']); toast.success('Eliminado'); },
   });
 
-  const items = data?.data || [];
+  const allItems = data?.data || [];
+
+  // KPI calculations from real data
+  const now = new Date();
+  const isSameDay = (d1, d2) =>
+    d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
+
+  const citasHoy = allItems.filter((i) => isSameDay(new Date(i.scheduled_at), now)).length;
+  const serviciosRealizados = allItems.filter((i) => i.status === 'completed').length;
+  const ingresosHoy = allItems
+    .filter((i) => isSameDay(new Date(i.scheduled_at), now) && i.status !== 'cancelled')
+    .reduce((sum, i) => sum + Number(i.price || 0), 0);
+  const mascotasAtendidas = new Set(allItems.map((i) => i.pet_id).filter(Boolean)).size;
+
+  // Period filter for table
+  const items = allItems.filter((item) => {
+    if (period === 'all') return true;
+    const dt = new Date(item.scheduled_at);
+    if (period === 'today') return isSameDay(dt, now);
+    if (period === 'week') {
+      const diff = (dt - now) / (1000 * 60 * 60 * 24);
+      return diff >= -7 && diff <= 7;
+    }
+    if (period === 'month') {
+      return dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear();
+    }
+    return true;
+  });
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-pink-600 text-white flex items-center justify-center shadow-sm">
-            <Scissors size={22} />
+    <div className="vet-page">
+      {/* Hero Banner */}
+      <div className="vet-hero flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <PawPrint size={96} className="pointer-events-none absolute right-64 -top-4 text-blue-300/25 -rotate-12" />
+        <PawPrint size={56} className="pointer-events-none absolute left-1/2 bottom-0 text-blue-300/20 rotate-12" />
+
+        <div className="relative z-10 flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 text-white flex items-center justify-center shadow-lg shadow-purple-500/30 shrink-0">
+            <Scissors size={26} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Peluquería (Grooming)</h1>
-            <p className="text-sm text-slate-500">Agenda y control de servicios de estética animal</p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Peluquería (Grooming)</h1>
+            <p className="text-sm text-slate-600">Agenda y control de servicios de estética animal</p>
           </div>
         </div>
-        {useAuthStore.getState().hasPermission('grooming.create') && (
-          <button
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
-          >
-            <Plus size={17} /> Nueva Cita de Peluquería
-          </button>
-        )}
+
+        <div className="relative z-10 flex items-center gap-4">
+          <img
+            src="/images/pets-hero.jpg"
+            alt="Peluquería"
+            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+            className="hidden lg:block h-24 w-auto object-contain mix-blend-multiply -my-5 select-none pointer-events-none rounded-xl"
+          />
+          {canCreate && (
+            <button onClick={() => setModalOpen(true)} className="vet-btn-primary shrink-0">
+              <Plus size={17} /> Nueva Cita de Peluquería
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 items-center">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+      {/* Search & Status Filter */}
+      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+        <div className="relative flex-1">
+          <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar mascota, dueño o servicio..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm"
+            className="w-full pl-11 pr-4 py-2.5 rounded-full border border-blue-100 bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/15 focus:border-blue-400 text-sm shadow-2xs"
           />
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-slate-200 text-sm"
+          className="px-4 py-2.5 rounded-full border border-blue-100 bg-white text-sm font-medium text-slate-700 shadow-2xs"
         >
           <option value="">Todos los estados</option>
           <option value="scheduled">Programada</option>
-          <option value="in_progress">En Proceso</option>
+          <option value="in_progress">En espera</option>
           <option value="completed">Completada</option>
           <option value="cancelled">Cancelada</option>
         </select>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      {/* 4 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <SparkKpiCard icon={Calendar} label="Citas Hoy" value={citasHoy} trend="↑ Hoy" color="blue" />
+        <SparkKpiCard icon={Scissors} label="Servicios Realizados" value={serviciosRealizados} trend="↑ Completados" color="purple" />
+        <SparkKpiCard icon={DollarSign} label="Ingresos Hoy" value={`Bs ${ingresosHoy.toFixed(2)}`} trend="↑ Del día" color="green" />
+        <SparkKpiCard icon={PawPrint} label="Mascotas Atendidas" value={mascotasAtendidas} trend="↑ Registradas" color="amber" />
+      </div>
+
+      {/* Agenda de Peluquería Table */}
+      <div className="vet-table-wrap overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-white">
+          <div className="flex items-center gap-2.5">
+            <Calendar size={18} className="text-blue-600" />
+            <h2 className="font-bold text-slate-900 text-base">Agenda de Peluquería</h2>
+          </div>
+          <div className="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+            {[
+              ['all',   'Todas'],
+              ['week',  'Semana'],
+              ['month', 'Mes'],
+              ['today', 'Hoy'],
+            ].map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setPeriod(k)}
+                className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                  period === k ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {isLoading ? (
           <div className="p-8 text-center text-sm text-slate-400">Cargando citas...</div>
         ) : items.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-400">No hay citas de peluquería registradas.</div>
+          <div className="p-12 text-center text-sm text-slate-400">
+            <Scissors className="mx-auto mb-2 text-blue-200" size={36} />
+            No hay citas de peluquería registradas.
+          </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+            <table className="vet-table">
+              <thead className="vet-thead">
                 <tr>
-                  <th className="px-4 py-3 text-left">Fecha / Hora</th>
-                  <th className="px-4 py-3 text-left">Mascota / Dueño</th>
-                  <th className="px-4 py-3 text-left">Servicio</th>
-                  <th className="px-4 py-3 text-left">Estilista</th>
-                  <th className="px-4 py-3 text-left">Precio</th>
-                  <th className="px-4 py-3 text-left">Estado</th>
-                  <th className="px-4 py-3 text-right">Acciones</th>
+                  <th className="px-5 py-3.5">Fecha / Hora</th>
+                  <th className="px-4 py-3.5">Mascota / Dueño</th>
+                  <th className="px-4 py-3.5">Servicio</th>
+                  <th className="px-4 py-3.5">Estilista</th>
+                  <th className="px-4 py-3.5">Precio</th>
+                  <th className="px-4 py-3.5">Estado</th>
+                  <th className="px-5 py-3.5 text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="vet-tbody">
                 {items.map((item) => {
                   const st = STATUS_MAP[item.status] || STATUS_MAP.scheduled;
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 whitespace-nowrap text-slate-700">
-                        {new Date(item.scheduled_at).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' })}
+                    <tr key={item.id} className="vet-tr">
+                      <td className="px-5 py-3 whitespace-nowrap text-xs font-medium text-slate-600">
+                        {new Date(item.scheduled_at).toLocaleString('es-BO', {
+                          weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+                        })}
                       </td>
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-slate-900">{item.pet?.name}</p>
-                        <p className="text-xs text-slate-500">{item.client?.first_name} {item.client?.last_name}</p>
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
+                            {item.pet?.name?.[0] || 'M'}
+                          </div>
+                          <div>
+                            <p className="font-bold text-slate-900">{item.pet?.name}</p>
+                            <p className="text-xs text-slate-500">{item.client?.first_name} {item.client?.last_name}</p>
+                          </div>
+                        </div>
                       </td>
-                      <td className="px-4 py-3 font-medium text-slate-800">{item.service_type}</td>
-                      <td className="px-4 py-3 text-slate-600">{item.groomer_name || '—'}</td>
-                      <td className="px-4 py-3 font-semibold text-slate-900">Bs {Number(item.price || 0).toFixed(2)}</td>
                       <td className="px-4 py-3">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${st.cls}`}>{st.label}</span>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/70 text-xs font-semibold">
+                          <Scissors size={12} /> {item.service_type}
+                        </span>
                       </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap space-x-1">
-                        {useAuthStore.getState().hasPermission('grooming.edit') && item.status === 'scheduled' && (
-                          <button onClick={() => statusMut.mutate({ id: item.id, status: 'in_progress' })} title="Iniciar" className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50">
-                            <Play size={15} />
-                          </button>
-                        )}
-                        {useAuthStore.getState().hasPermission('grooming.edit') && (item.status === 'scheduled' || item.status === 'in_progress') && (
-                          <button onClick={() => statusMut.mutate({ id: item.id, status: 'completed' })} title="Completar" className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50">
-                            <CheckCircle2 size={15} />
-                          </button>
-                        )}
-                        {useAuthStore.getState().hasPermission('grooming.delete') && (
-                          <button onClick={() => deleteMut.mutate(item.id)} title="Eliminar" className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50">
-                            <Trash2 size={15} />
-                          </button>
-                        )}
+                      <td className="px-4 py-3 text-slate-700 text-xs font-medium">{item.groomer_name || '—'}</td>
+                      <td className="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">Bs {Number(item.price || 0).toFixed(2)}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-semibold ${st.cls}`}>
+                          <Clock size={11} /> {st.label}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {canEdit && item.status === 'scheduled' && (
+                            <button
+                              onClick={() => statusMut.mutate({ id: item.id, status: 'in_progress' })}
+                              title="Iniciar"
+                              className="w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-600 flex items-center justify-center transition-colors"
+                            >
+                              <Play size={14} />
+                            </button>
+                          )}
+                          {canEdit && (item.status === 'scheduled' || item.status === 'in_progress') && (
+                            <button
+                              onClick={() => statusMut.mutate({ id: item.id, status: 'completed' })}
+                              title="Completar"
+                              className="w-8 h-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 flex items-center justify-center transition-colors"
+                            >
+                              <CheckCircle2 size={14} />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              onClick={() => deleteMut.mutate(item.id)}
+                              title="Eliminar"
+                              className="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center transition-colors"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -161,59 +282,57 @@ export default function GroomingPage() {
             </table>
           </div>
         )}
+
+        <div className="px-5 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 bg-slate-50/40">
+          <span className="inline-flex items-center gap-1.5">
+            <PawPrint size={13} className="text-blue-500" /> Mostrando <strong>{items.length}</strong> de <strong>{allItems.length}</strong> citas
+          </span>
+        </div>
       </div>
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <form
-            onSubmit={(e) => { e.preventDefault(); createMut.mutate(form); }}
-            className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900">Nueva Cita de Peluquería</h2>
-              <button type="button" onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-700"><X size={18} /></button>
+      {/* Modal Nueva Cita de Peluquería */}
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Nueva Cita de Peluquería" size="md">
+        <form onSubmit={(e) => { e.preventDefault(); createMut.mutate(form); }} className="space-y-4">
+          <div>
+            <label className="vet-label">Mascota *</label>
+            <select required value={form.pet_id} onChange={(e) => setForm({ ...form, pet_id: e.target.value })} className="vet-input">
+              <option value="">Seleccionar mascota...</option>
+              {pets.map((p) => {
+                const owner = p.owners?.[0] || p.client;
+                return <option key={p.id} value={p.id}>{p.name}{owner ? ` (${owner.first_name} ${owner.last_name})` : ''}</option>;
+              })}
+            </select>
+          </div>
+          <div>
+            <label className="vet-label">Servicio *</label>
+            <input required value={form.service_type} onChange={(e) => setForm({ ...form, service_type: e.target.value })} className="vet-input" placeholder="Ej. Baño medicado + corte" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="vet-label">Fecha y Hora *</label>
+              <input required type="datetime-local" value={form.scheduled_at} onChange={(e) => setForm({ ...form, scheduled_at: e.target.value })} className="vet-input" />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Mascota *</label>
-              <select required value={form.pet_id} onChange={(e) => setForm({ ...form, pet_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm">
-                <option value="">Seleccionar mascota...</option>
-                {pets.map((p) => {
-                  const owner = p.owners?.[0] || p.client;
-                  return <option key={p.id} value={p.id}>{p.name}{owner ? ` (${owner.first_name} ${owner.last_name})` : ''}</option>;
-                })}
-              </select>
+              <label className="vet-label">Precio (Bs)</label>
+              <input type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="vet-input" />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Servicio *</label>
-              <input required value={form.service_type} onChange={(e) => setForm({ ...form, service_type: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" placeholder="Ej. Baño medicado + corte" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Fecha y Hora *</label>
-                <input required type="datetime-local" value={form.scheduled_at} onChange={(e) => setForm({ ...form, scheduled_at: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Precio (Bs)</label>
-                <input type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Estilista / Groomer</label>
-              <input value={form.groomer_name} onChange={(e) => setForm({ ...form, groomer_name: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" placeholder="Nombre del estilista" />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Notas</label>
-              <textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-xl border text-sm">Cancelar</button>
-              <button type="submit" disabled={createMut.isPending} className="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
-                Guardar
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          </div>
+          <div>
+            <label className="vet-label">Estilista / Groomer</label>
+            <input value={form.groomer_name} onChange={(e) => setForm({ ...form, groomer_name: e.target.value })} className="vet-input" placeholder="Nombre del estilista" />
+          </div>
+          <div>
+            <label className="vet-label">Notas</label>
+            <textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="vet-input" />
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancelar</button>
+            <button type="submit" disabled={createMut.isPending} className="vet-btn-primary">
+              <Save size={16} /> {createMut.isPending ? 'Guardando...' : 'Guardar Cita'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

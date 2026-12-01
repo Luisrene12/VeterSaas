@@ -3,9 +3,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { petsApi, speciesApi, clientsApi } from '../../api';
 import { Link } from 'react-router-dom';
 import SparkKpiCard from '../../components/ui/SparkKpiCard';
+import Modal from '../../components/ui/Modal';
 import {
   Plus, Search, PawPrint, Trash2, Edit, Eye, Calendar, Heart,
-  User, Scale, LayoutGrid, List, SlidersHorizontal, X
+  User, Scale, LayoutGrid, List, SlidersHorizontal, Save
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../store/authStore';
@@ -38,7 +39,8 @@ export default function PetsPage() {
   const qc = useQueryClient();
 
   const [quick, setQuick] = useState({
-    owner_id: '', name: '', species_id: '', breed_id: '', sex: 'male', weight: '', color: '',
+    owner_id: '', name: '', species_id: '', breed_id: '', sex: 'male',
+    weight: '', color: '', birth_date: '', microchip: '', is_neutered: false, allergies: '',
   });
 
   const { data: speciesList = [] } = useQuery({
@@ -76,7 +78,10 @@ export default function PetsPage() {
     onSuccess: () => {
       qc.invalidateQueries(['pets']);
       qc.invalidateQueries(['dashboard']);
-      setQuick({ owner_id: '', name: '', species_id: '', breed_id: '', sex: 'male', weight: '', color: '' });
+      setQuick({
+        owner_id: '', name: '', species_id: '', breed_id: '', sex: 'male',
+        weight: '', color: '', birth_date: '', microchip: '', is_neutered: false, allergies: '',
+      });
       setShowQuickForm(false);
       toast.success('Mascota registrada');
     },
@@ -126,11 +131,11 @@ export default function PetsPage() {
           {useAuthStore.getState().hasPermission('pets.create') && (
             <button
               type="button"
-              onClick={() => setShowQuickForm(v => !v)}
+              onClick={() => setShowQuickForm(true)}
               className="vet-btn-primary shrink-0"
             >
-              {showQuickForm ? <X size={17} /> : <PawPrint size={17} />}
-              {showQuickForm ? 'Cerrar Registro' : 'Registrar Mascota'}
+              <PawPrint size={17} />
+              Registrar Mascota
             </button>
           )}
         </div>
@@ -171,80 +176,154 @@ export default function PetsPage() {
         />
       </div>
 
-      {/* Registro rápido desplegable en una línea */}
-      {showQuickForm && (
+      {/* Modal de Registro de Mascota */}
+      <Modal open={showQuickForm} onClose={() => setShowQuickForm(false)} title="Registrar Nueva Mascota" size="lg">
         <form
           onSubmit={(e) => { e.preventDefault(); quickCreateMut.mutate(quick); }}
-          className="vet-card p-4 space-y-2.5 animate-fade-up border-blue-200"
+          className="space-y-4"
         >
-          <div className="flex items-center justify-between px-1">
-            <span className="flex items-center gap-2 text-xs font-bold text-blue-600 uppercase tracking-wider">
-              <PawPrint size={14} /> Registro Rápido de Mascota
-            </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="vet-label">Propietario / Tutor *</label>
+              <select
+                required
+                value={quick.owner_id}
+                onChange={(e) => setQuick({ ...quick, owner_id: e.target.value })}
+                className="vet-input"
+              >
+                <option value="">Seleccionar propietario...</option>
+                {clientsList.map((c) => (
+                  <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="vet-label">Nombre de la Mascota *</label>
+              <input
+                required
+                placeholder="Ej: Max"
+                value={quick.name}
+                onChange={(e) => setQuick({ ...quick, name: e.target.value })}
+                className="vet-input"
+              />
+            </div>
           </div>
-          <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-2">
-            <select
-              required
-              value={quick.owner_id}
-              onChange={(e) => setQuick({ ...quick, owner_id: e.target.value })}
-              className="flex-1 min-w-0 vet-input py-2"
-            >
-              <option value="">Dueño *</option>
-              {clientsList.map((c) => (
-                <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>
-              ))}
-            </select>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="vet-label">Especie *</label>
+              <select
+                required
+                value={quick.species_id}
+                onChange={(e) => setQuick({ ...quick, species_id: e.target.value, breed_id: '' })}
+                className="vet-input"
+              >
+                <option value="">Seleccionar especie...</option>
+                {speciesList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="vet-label">Raza</label>
+              <select
+                value={quick.breed_id}
+                onChange={(e) => setQuick({ ...quick, breed_id: e.target.value })}
+                className="vet-input"
+              >
+                <option value="">Mestizo / Sin especificar</option>
+                {breeds.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="vet-label">Sexo</label>
+              <select
+                value={quick.sex}
+                onChange={(e) => setQuick({ ...quick, sex: e.target.value })}
+                className="vet-input"
+              >
+                <option value="male">Macho</option>
+                <option value="female">Hembra</option>
+                <option value="unknown">Desconocido</option>
+              </select>
+            </div>
+            <div>
+              <label className="vet-label">Peso (kg)</label>
+              <input
+                type="number"
+                step="0.01"
+                placeholder="Ej: 12.5"
+                value={quick.weight}
+                onChange={(e) => setQuick({ ...quick, weight: e.target.value })}
+                className="vet-input"
+              />
+            </div>
+            <div>
+              <label className="vet-label">Color / Pelaje</label>
+              <input
+                placeholder="Ej: Dorado"
+                value={quick.color}
+                onChange={(e) => setQuick({ ...quick, color: e.target.value })}
+                className="vet-input"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="vet-label">Fecha de nacimiento</label>
+              <input
+                type="date"
+                value={quick.birth_date}
+                onChange={(e) => setQuick({ ...quick, birth_date: e.target.value })}
+                className="vet-input"
+              />
+            </div>
+            <div>
+              <label className="vet-label">Microchip</label>
+              <input
+                placeholder="N° de microchip (opcional)"
+                value={quick.microchip}
+                onChange={(e) => setQuick({ ...quick, microchip: e.target.value })}
+                className="vet-input"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="vet-label">Alergias / Observaciones</label>
             <input
-              required
-              placeholder="Nombre mascota *"
-              value={quick.name}
-              onChange={(e) => setQuick({ ...quick, name: e.target.value })}
-              className="flex-1 min-w-0 vet-input py-2"
+              placeholder="Ej: Alérgico a la penicilina"
+              value={quick.allergies}
+              onChange={(e) => setQuick({ ...quick, allergies: e.target.value })}
+              className="vet-input"
             />
-            <select
-              required
-              value={quick.species_id}
-              onChange={(e) => setQuick({ ...quick, species_id: e.target.value, breed_id: '' })}
-              className="w-full xl:w-36 vet-input py-2"
-            >
-              <option value="">Especie *</option>
-              {speciesList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-            <select
-              value={quick.breed_id}
-              onChange={(e) => setQuick({ ...quick, breed_id: e.target.value })}
-              className="w-full xl:w-40 vet-input py-2"
-            >
-              <option value="">Raza (Mestizo)</option>
-              {breeds.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
-            <select
-              value={quick.sex}
-              onChange={(e) => setQuick({ ...quick, sex: e.target.value })}
-              className="w-full xl:w-28 vet-input py-2"
-            >
-              <option value="male">Macho</option>
-              <option value="female">Hembra</option>
-              <option value="unknown">Desc.</option>
-            </select>
-            <input
-              type="number"
-              step="0.01"
-              placeholder="Peso (kg)"
-              value={quick.weight}
-              onChange={(e) => setQuick({ ...quick, weight: e.target.value })}
-              className="w-full xl:w-28 vet-input py-2"
-            />
-            <button
-              type="submit"
-              disabled={quickCreateMut.isPending}
-              className="vet-btn-primary py-2 shrink-0"
-            >
-              <Plus size={16} /> {quickCreateMut.isPending ? 'Guardando...' : 'Guardar'}
-            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={quick.is_neutered}
+                onChange={(e) => setQuick({ ...quick, is_neutered: e.target.checked })}
+                className="rounded text-blue-600"
+              />
+              Esterilizado / Castrado
+            </label>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setShowQuickForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancelar</button>
+              <button
+                type="submit"
+                disabled={quickCreateMut.isPending}
+                className="vet-btn-primary"
+              >
+                <Save size={16} /> {quickCreateMut.isPending ? 'Guardando...' : 'Guardar Mascota'}
+              </button>
+            </div>
           </div>
         </form>
-      )}
+      </Modal>
 
       {/* Search & Filters */}
       <div className="flex flex-wrap items-center gap-3">
