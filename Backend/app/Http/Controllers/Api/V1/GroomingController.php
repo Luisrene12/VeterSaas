@@ -19,6 +19,9 @@ class GroomingController extends Controller
         if ($request->filled('status')) {
             $q->where('status', $request->status);
         }
+        if ($request->filled('service_type')) {
+            $q->where('service_type', $request->service_type);
+        }
         if ($request->filled('search')) {
             $s = $request->search;
             $q->where(function ($sub) use ($s) {
@@ -36,13 +39,14 @@ class GroomingController extends Controller
     {
         $tenantId = $request->user()->tenant_id;
         $data = $request->validate([
-            'pet_id'       => 'required|exists:pets,id',
-            'groomer_name' => 'nullable|string|max:120',
-            'service_type' => 'required|string|max:120',
-            'scheduled_at' => 'required|date',
-            'status'       => 'sometimes|in:scheduled,in_progress,completed,cancelled',
-            'price'        => 'nullable|numeric|min:0',
-            'notes'        => 'nullable|string|max:1000',
+            'pet_id'         => 'required|exists:pets,id',
+            'groomer_name'   => 'nullable|string|max:120',
+            'service_type'   => 'required|string|max:120',
+            'scheduled_at'   => 'required|date',
+            'status'         => 'sometimes|in:scheduled,in_progress,completed,cancelled',
+            'price'          => 'nullable|numeric|min:0',
+            'payment_method' => 'sometimes|in:cash,qr,card,transfer',
+            'notes'          => 'nullable|string|max:1000',
         ]);
 
         $pet = Pet::where('tenant_id', $tenantId)->findOrFail($data['pet_id']);
@@ -59,9 +63,10 @@ class GroomingController extends Controller
             'groomer_name' => $data['groomer_name'] ?? null,
             'service_type' => $data['service_type'],
             'scheduled_at' => $data['scheduled_at'],
-            'status'       => $data['status'] ?? 'scheduled',
-            'price'        => $data['price'] ?? 0,
-            'notes'        => $data['notes'] ?? null,
+            'status'         => $data['status'] ?? 'scheduled',
+            'price'          => $data['price'] ?? 0,
+            'payment_method' => $data['payment_method'] ?? 'cash',
+            'notes'          => $data['notes'] ?? null,
         ]);
 
         return response()->json($item->load(['pet', 'client']), 201);

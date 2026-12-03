@@ -9,7 +9,7 @@ import {
 import {
   TrendingUp, ShoppingCart, Stethoscope, Package, AlertCircle,
   Download, FileDown, Calendar, Trophy, Clock, CreditCard,
-  QrCode, Banknote, PawPrint, Pill, Syringe, ArrowRight
+  QrCode, Banknote, PawPrint, Pill, Syringe, ArrowRight, Scissors
 } from 'lucide-react';
 
 function ItemIcon({ item }) {
@@ -149,16 +149,26 @@ export default function ReportsPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-purple-200/70 bg-gradient-to-br from-purple-50/90 to-indigo-50/60 p-4 flex items-center gap-3.5 shadow-2xs">
-              <div className="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
-                <Package size={22} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-600">Inventario Valorizado</p>
-                <p className="text-xl font-extrabold text-slate-900">Bs {Number(data?.inventory_value || 0).toFixed(2)}</p>
-                <p className="text-[11px] font-medium text-slate-500">{data?.low_stock_count || 0} con stock bajo</p>
-              </div>
-            </div>
+            {(() => {
+              const gs = data?.grooming_summary || {};
+              const gMethods = gs.by_method || [];
+              const gCash = Number(gMethods.find(m => m.method === 'cash')?.total || 0);
+              const gQr   = Number(gMethods.find(m => m.method === 'qr')?.total || 0);
+              return (
+                <div className="rounded-2xl border border-purple-200/70 bg-gradient-to-br from-purple-50/90 to-indigo-50/60 p-4 flex items-center gap-3.5 shadow-2xs">
+                  <div className="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
+                    <Scissors size={22} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-600">Peluquería ({gs.count || 0})</p>
+                    <p className="text-xl font-extrabold text-slate-900">Bs {Number(gs.revenue || 0).toFixed(2)}</p>
+                    <p className="text-[11px] font-medium text-slate-500 truncate">
+                      Efectivo: Bs {gCash.toFixed(0)} · QR: Bs {gQr.toFixed(0)}
+                    </p>
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="rounded-2xl border border-amber-200/70 bg-gradient-to-br from-amber-50/90 to-orange-50/60 p-4 flex items-center gap-3.5 shadow-2xs">
               <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">

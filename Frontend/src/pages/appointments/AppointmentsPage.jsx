@@ -21,44 +21,56 @@ const statusConfig = {
 
 function AppointmentItem({ appt, onStatusChange }) {
   const sc = statusConfig[appt.status] || statusConfig.scheduled;
-  const time = new Date(appt.scheduled_at).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
+  const time = new Date(appt.scheduled_at).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', hour12: false });
   const isDone = appt.status === 'attended' || appt.status === 'completed';
   const canAttend = !isDone && appt.status !== 'cancelled' && appt.status !== 'no_show';
 
   return (
-    <div className={`border rounded-xl p-2.5 shadow-2xs transition-all hover:shadow-sm ${sc.color}`}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 text-sm font-semibold">
-            {isDone ? <CheckCircle2 size={13} className="shrink-0" /> : <Clock size={13} className="shrink-0" />}
-            {time}
-            <span className="font-medium truncate">{appt.pet?.name}</span>
-          </div>
-          <div className="text-xs mt-0.5 opacity-80 truncate">
-            {appt.client?.first_name} {appt.client?.last_name}
-            {appt.veterinarian && ` · ${appt.veterinarian.name}`}
-          </div>
-        </div>
-        <select
-          value={appt.status}
-          onChange={(e) => onStatusChange(appt.id, e.target.value)}
-          className="text-xs border-0 bg-transparent font-medium cursor-pointer focus:outline-none"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {Object.entries(statusConfig).filter(([k]) => k !== 'completed').map(([k, v]) => (
-            <option key={k} value={k}>{v.label}</option>
-          ))}
-        </select>
+    <div className={`border rounded-xl p-2.5 shadow-2xs transition-all hover:shadow-md space-y-2 ${sc.color}`}>
+      {/* Hora + Tipo */}
+      <div className="flex items-center justify-between gap-1">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/80 text-[11px] font-bold text-slate-800 shadow-2xs">
+          {isDone ? <CheckCircle2 size={11} className="text-emerald-600 shrink-0" /> : <Clock size={11} className="text-blue-600 shrink-0" />}
+          {time}
+        </span>
+        {appt.appointment_type?.name && (
+          <span className="text-[10px] font-semibold opacity-75 truncate">{appt.appointment_type.name}</span>
+        )}
       </div>
+
+      {/* Mascota y Dueño */}
+      <div className="min-w-0">
+        <p className="text-xs font-extrabold text-slate-900 truncate flex items-center gap-1">
+          <PawPrint size={11} className="shrink-0 opacity-70" /> {appt.pet?.name || 'Mascota'}
+        </p>
+        <p className="text-[11px] opacity-85 truncate">
+          {appt.client?.first_name} {appt.client?.last_name}
+        </p>
+        {appt.veterinarian && (
+          <p className="text-[10px] opacity-70 truncate mt-0.5">{appt.veterinarian.name}</p>
+        )}
+      </div>
+
+      {/* Selector de Estado (ancho completo, sin encimarse) */}
+      <select
+        value={appt.status}
+        onChange={(e) => onStatusChange(appt.id, e.target.value)}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full text-[11px] font-bold px-2 py-1 rounded-lg bg-white/80 border border-black/10 cursor-pointer focus:outline-none"
+      >
+        {Object.entries(statusConfig).filter(([k]) => k !== 'completed').map(([k, v]) => (
+          <option key={k} value={k}>{v.label}</option>
+        ))}
+      </select>
+
+      {/* Botón Atender */}
       {canAttend && (
-        <div className="mt-2 pt-1.5 border-t border-black/10 flex justify-end">
-          <Link
-            to={`/consultations/new?appointment_id=${appt.id}&client_id=${appt.client_id}&pet_id=${appt.pet_id}`}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/80 hover:bg-white text-[11px] font-bold text-blue-700 shadow-2xs"
-          >
-            <Stethoscope size={11} /> Atender en Historia Clínica
-          </Link>
-        </div>
+        <Link
+          to={`/consultations/new?appointment_id=${appt.id}&client_id=${appt.client_id}&pet_id=${appt.pet_id}`}
+          className="w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-xs transition-colors"
+        >
+          <Stethoscope size={11} /> Atender
+        </Link>
       )}
     </div>
   );

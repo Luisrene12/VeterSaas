@@ -13,7 +13,7 @@ class GroomingAppointment extends Model
     protected $fillable = [
         'tenant_id', 'branch_id', 'pet_id', 'client_id',
         'groomer_name', 'service_type', 'scheduled_at',
-        'status', 'price', 'notes',
+        'status', 'price', 'payment_method', 'notes',
     ];
 
     protected $casts = [

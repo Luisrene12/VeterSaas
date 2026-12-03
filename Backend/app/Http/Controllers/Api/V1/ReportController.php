@@ -123,6 +123,19 @@ class ReportController extends Controller
             ->take(10)
             ->get();
 
+        // Peluquería (Grooming) ingresos y método de pago
+        $groomingBase = \App\Models\GroomingAppointment::where('tenant_id', $tenantId)
+            ->where('status', '!=', 'cancelled')
+            ->whereDate('scheduled_at', '>=', $from)
+            ->whereDate('scheduled_at', '<=', $to);
+
+        $groomingRevenue = (float) (clone $groomingBase)->sum('price');
+        $groomingCount   = (clone $groomingBase)->count();
+        $groomingByMethod = (clone $groomingBase)
+            ->selectRaw("COALESCE(payment_method, 'cash') as method, SUM(price) as total, COUNT(*) as count")
+            ->groupBy('method')
+            ->get();
+
         return response()->json([
             'period'              => ['from' => $from, 'to' => $to],
             'total_revenue'       => $totalRevenue,
@@ -137,6 +150,11 @@ class ReportController extends Controller
             'top_items'           => $topItems,
             'top_diagnoses'       => $topDiagnoses,
             'upcoming_vaccines'   => $upcomingVaccines,
+            'grooming_summary'    => [
+                'revenue'   => $groomingRevenue,
+                'count'     => $groomingCount,
+                'by_method' => $groomingByMethod,
+            ],
         ]);
     }
 }

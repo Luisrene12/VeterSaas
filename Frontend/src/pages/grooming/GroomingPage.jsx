@@ -6,9 +6,25 @@ import SparkKpiCard from '../../components/ui/SparkKpiCard';
 import Modal from '../../components/ui/Modal';
 import {
   Scissors, Plus, Search, Trash2, CheckCircle2, Clock, Play,
-  Calendar, DollarSign, PawPrint, Save
+  Calendar, DollarSign, PawPrint, Save, QrCode, Banknote, CreditCard, Wallet
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
+
+const PAYMENT_MAP = {
+  cash:     { label: 'Efectivo',      cls: 'bg-blue-50 text-blue-700 border-blue-200/70',     icon: Banknote },
+  qr:       { label: 'QR',            cls: 'bg-purple-50 text-purple-700 border-purple-200/70', icon: QrCode },
+  card:     { label: 'Tarjeta',       cls: 'bg-emerald-50 text-emerald-700 border-emerald-200/70', icon: CreditCard },
+  transfer: { label: 'Transferencia', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200/70', icon: Wallet },
+};
+
+const SERVICE_OPTIONS = [
+  'Baño y Corte',
+  'Baño Medicado',
+  'Baño Premium',
+  'Corte de Uñas',
+  'Deslanado',
+  'Limpieza de Oídos',
+];
 
 const STATUS_MAP = {
   scheduled:   { label: 'Programada',  cls: 'bg-blue-50 text-blue-700 border-blue-200/70' },
@@ -31,16 +47,21 @@ export default function GroomingPage() {
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [serviceFilter, setServiceFilter] = useState('');
   const [period, setPeriod] = useState('all'); // all, today, week, month
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({
     pet_id: '', service_type: 'Baño y Corte', groomer_name: '',
-    scheduled_at: toLocalDateTime(), price: '80', notes: '',
+    scheduled_at: toLocalDateTime(), price: '80', payment_method: 'cash', notes: '',
   });
 
   const { data, isLoading } = useQuery({
-    queryKey: ['grooming', search, statusFilter],
-    queryFn: () => groomingApi.list({ search: search || undefined, status: statusFilter || undefined }).then((r) => r.data),
+    queryKey: ['grooming', search, statusFilter, serviceFilter],
+    queryFn: () => groomingApi.list({
+      search: search || undefined,
+      status: statusFilter || undefined,
+      service_type: serviceFilter || undefined,
+    }).then((r) => r.data),
   });
 
   const { data: petsData } = useQuery({
@@ -76,13 +97,6 @@ export default function GroomingPage() {
   const isSameDay = (d1, d2) =>
     d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
 
-  const citasHoy = allItems.filter((i) => isSameDay(new Date(i.scheduled_at), now)).length;
-  const serviciosRealizados = allItems.filter((i) => i.status === 'completed').length;
-  const ingresosHoy = allItems
-    .filter((i) => isSameDay(new Date(i.scheduled_at), now) && i.status !== 'cancelled')
-    .reduce((sum, i) => sum + Number(i.price || 0), 0);
-  const mascotasAtendidas = new Set(allItems.map((i) => i.pet_id).filter(Boolean)).size;
-
   // Period filter for table
   const items = allItems.filter((item) => {
     if (period === 'all') return true;
@@ -97,6 +111,18 @@ export default function GroomingPage() {
     }
     return true;
   });
+
+  // KPI calculations based on active filter (period)
+  const citasHoy = allItems.filter((i) => isSameDay(new Date(i.scheduled_at), now)).length;
+  const serviciosRealizados = items.filter((i) => i.status === 'completed').length;
+  const ingresosTotales = items
+    .filter((i) => i.status !== 'cancelled')
+    .reduce((sum, i) => sum + Number(i.price || 0), 0);
+  const ingresosHoy = allItems
+    .filter((i) => isSameDay(new Date(i.scheduled_at), now) && i.status !== 'cancelled')
+    .reduce((sum, i) => sum + Number(i.price || 0), 0);
+  const mascotasAtendidas = new Set(items.map((i) => i.pet_id).filter(Boolean)).size;
+  const availableServices = Array.from(new Set([...SERVICE_OPTIONS, ...allItems.map((i) => i.service_type).filter(Boolean)]));
 
   return (
     <div className="vet-page">
@@ -142,6 +168,16 @@ export default function GroomingPage() {
           />
         </div>
         <select
+          value={serviceFilter}
+          onChange={(e) => setServiceFilter(e.target.value)}
+          className="px-4 py-2.5 rounded-full border border-blue-100 bg-white text-sm font-medium text-slate-700 shadow-2xs"
+        >
+          <option value="">Todos los servicios</option>
+          {availableServices.map((srv) => (
+            <option key={srv} value={srv}>{srv}</option>
+          ))}
+        </select>
+        <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="px-4 py-2.5 rounded-full border border-blue-100 bg-white text-sm font-medium text-slate-700 shadow-2xs"
@@ -158,7 +194,7 @@ export default function GroomingPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <SparkKpiCard icon={Calendar} label="Citas Hoy" value={citasHoy} trend="↑ Hoy" color="blue" />
         <SparkKpiCard icon={Scissors} label="Servicios Realizados" value={serviciosRealizados} trend="↑ Completados" color="purple" />
-        <SparkKpiCard icon={DollarSign} label="Ingresos Hoy" value={`Bs ${ingresosHoy.toFixed(2)}`} trend="↑ Del día" color="green" />
+        <SparkKpiCard icon={DollarSign} label="Ingresos Totales" value={`Bs ${ingresosTotales.toFixed(2)}`} trend={`Hoy: Bs ${ingresosHoy.toFixed(2)}`} color="green" />
         <SparkKpiCard icon={PawPrint} label="Mascotas Atendidas" value={mascotasAtendidas} trend="↑ Registradas" color="amber" />
       </div>
 
@@ -207,6 +243,7 @@ export default function GroomingPage() {
                   <th className="px-4 py-3.5">Servicio</th>
                   <th className="px-4 py-3.5">Estilista</th>
                   <th className="px-4 py-3.5">Precio</th>
+                  <th className="px-4 py-3.5">Pago</th>
                   <th className="px-4 py-3.5">Estado</th>
                   <th className="px-5 py-3.5 text-right">Acciones</th>
                 </tr>
@@ -214,6 +251,8 @@ export default function GroomingPage() {
               <tbody className="vet-tbody">
                 {items.map((item) => {
                   const st = STATUS_MAP[item.status] || STATUS_MAP.scheduled;
+                  const pm = PAYMENT_MAP[item.payment_method] || PAYMENT_MAP.cash;
+                  const PmIcon = pm.icon;
                   return (
                     <tr key={item.id} className="vet-tr">
                       <td className="px-5 py-3 whitespace-nowrap text-xs font-medium text-slate-600">
@@ -239,6 +278,11 @@ export default function GroomingPage() {
                       </td>
                       <td className="px-4 py-3 text-slate-700 text-xs font-medium">{item.groomer_name || '—'}</td>
                       <td className="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">Bs {Number(item.price || 0).toFixed(2)}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-semibold ${pm.cls}`}>
+                          <PmIcon size={11} /> {pm.label}
+                        </span>
+                      </td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-semibold ${st.cls}`}>
                           <Clock size={11} /> {st.label}
@@ -317,9 +361,20 @@ export default function GroomingPage() {
               <input type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="vet-input" />
             </div>
           </div>
-          <div>
-            <label className="vet-label">Estilista / Groomer</label>
-            <input value={form.groomer_name} onChange={(e) => setForm({ ...form, groomer_name: e.target.value })} className="vet-input" placeholder="Nombre del estilista" />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="vet-label">Estilista / Groomer</label>
+              <input value={form.groomer_name} onChange={(e) => setForm({ ...form, groomer_name: e.target.value })} className="vet-input" placeholder="Nombre del estilista" />
+            </div>
+            <div>
+              <label className="vet-label">Método de Pago</label>
+              <select value={form.payment_method} onChange={(e) => setForm({ ...form, payment_method: e.target.value })} className="vet-input">
+                <option value="cash">Efectivo</option>
+                <option value="qr">QR</option>
+                <option value="card">Tarjeta</option>
+                <option value="transfer">Transferencia</option>
+              </select>
+            </div>
           </div>
           <div>
             <label className="vet-label">Notas</label>
