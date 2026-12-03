@@ -87,3 +87,22 @@
     border-radius: 4px;
   }
 }
+
+@media print {
+  aside, header, nav, .no-print {
+    display: none !important;
+  }
+  body, main {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .vet-page {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+  .vet-card, .vet-hero {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

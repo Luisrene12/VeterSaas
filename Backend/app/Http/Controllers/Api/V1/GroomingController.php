@@ -39,6 +39,7 @@ class GroomingController extends Controller
     {
         $tenantId = $request->user()->tenant_id;
         $data = $request->validate([
+            'appointment_id' => 'nullable|exists:appointments,id',
             'pet_id'         => 'required|exists:pets,id',
             'groomer_name'   => 'nullable|string|max:120',
             'service_type'   => 'required|string|max:120',
@@ -68,6 +69,12 @@ class GroomingController extends Controller
             'payment_method' => $data['payment_method'] ?? 'cash',
             'notes'          => $data['notes'] ?? null,
         ]);
+
+        if (!empty($data['appointment_id'])) {
+            \App\Models\Appointment::where('id', $data['appointment_id'])
+                ->where('tenant_id', $tenantId)
+                ->update(['status' => 'attended']);
+        }
 
         return response()->json($item->load(['pet', 'client']), 201);
     }

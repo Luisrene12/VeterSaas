@@ -317,14 +317,23 @@ export default function WhatsAppPage() {
 
       {/* Modal Nuevo Mensaje */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={(e) => { e.preventDefault(); createMut.mutate(form); }}
-            className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl"
+            className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold text-slate-900">Enviar Recordatorio WhatsApp</h2>
               <button type="button" onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-700"><X size={18} /></button>
+            </div>
+            <div className="flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-r from-emerald-50 via-green-50 to-teal-50 border border-emerald-100">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                <MessageCircle size={18} />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-900">Mensaje Directo al Celular</p>
+                <p className="text-[11px] text-slate-500">Envía recordatorios de citas, vacunas o avisos</p>
+              </div>
             </div>
 
             {!isConnected && (

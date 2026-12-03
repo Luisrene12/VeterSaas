@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { hospitalizationApi, petsApi } from '../../api';
 import toast from 'react-hot-toast';
-import { HeartPulse, Plus, Search, Trash2, CheckCircle2, X } from 'lucide-react';
+import Modal from '../../components/ui/Modal';
+import { HeartPulse, Plus, Search, Trash2, CheckCircle2, Save } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 
 const STATUS_MAP = {
@@ -151,43 +152,43 @@ export default function HospitalizationPage() {
         )}
       </div>
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <form
-            onSubmit={(e) => { e.preventDefault(); createMut.mutate(form); }}
-            className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900">Ingresar a Hospitalización</h2>
-              <button type="button" onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-700"><X size={18} /></button>
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Ingresar a Hospitalización" size="md">
+        <form onSubmit={(e) => { e.preventDefault(); createMut.mutate(form); }} className="space-y-4">
+          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-rose-50 via-pink-50 to-orange-50 border border-rose-100">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <HeartPulse size={20} />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Paciente *</label>
-              <select required value={form.pet_id} onChange={(e) => setForm({ ...form, pet_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm">
-                <option value="">Seleccionar mascota...</option>
-                {pets.map((p) => {
-                  const owner = p.owners?.[0] || p.client;
-                  return <option key={p.id} value={p.id}>{p.name}{owner ? ` (${owner.first_name} ${owner.last_name})` : ''}</option>;
-                })}
-              </select>
+              <p className="text-sm font-bold text-slate-900">Ingreso de Paciente Internado</p>
+              <p className="text-xs text-slate-500">Registra el motivo clínico y notas de monitoreo</p>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Motivo / Diagnóstico *</label>
-              <input required value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" placeholder="Ej. Observación post-operatoria" />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Notas de ingreso</label>
-              <textarea rows={3} value={form.admission_notes} onChange={(e) => setForm({ ...form, admission_notes: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-xl border text-sm">Cancelar</button>
-              <button type="submit" disabled={createMut.isPending} className="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
-                Ingresar
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          </div>
+          <div>
+            <label className="vet-label">Paciente *</label>
+            <select required value={form.pet_id} onChange={(e) => setForm({ ...form, pet_id: e.target.value })} className="vet-input">
+              <option value="">Seleccionar mascota...</option>
+              {pets.map((p) => {
+                const owner = p.owners?.[0] || p.client;
+                return <option key={p.id} value={p.id}>{p.name}{owner ? ` (${owner.first_name} ${owner.last_name})` : ''}</option>;
+              })}
+            </select>
+          </div>
+          <div>
+            <label className="vet-label">Motivo / Diagnóstico *</label>
+            <input required value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="vet-input" placeholder="Ej. Observación post-operatoria" />
+          </div>
+          <div>
+            <label className="vet-label">Notas de ingreso</label>
+            <textarea rows={3} value={form.admission_notes} onChange={(e) => setForm({ ...form, admission_notes: e.target.value })} className="vet-input" placeholder="Medicación, fluidoterapia, dieta..." />
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onClick={() => setModalOpen(false)} className="vet-btn-secondary">Cancelar</button>
+            <button type="submit" disabled={createMut.isPending} className="vet-btn-primary">
+              <Save size={16} /> {createMut.isPending ? 'Ingresando...' : 'Ingresar Paciente'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

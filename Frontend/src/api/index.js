@@ -92,6 +92,8 @@ export const salesApi = {
   list:       (params) => api.get('/v1/sales', { params }),
   get:        (id)     => api.get(`/v1/sales/${id}`),
   create:     (data)   => api.post('/v1/sales', data),
+  update:     (id, d)  => api.put(`/v1/sales/${id}`, d),
+  delete:     (id)     => api.delete(`/v1/sales/${id}`),
   addPayment: (id, d)  => api.post(`/v1/sales/${id}/payments`, d),
 };
 

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { groomingApi, petsApi } from '../../api';
 import toast from 'react-hot-toast';
 import SparkKpiCard from '../../components/ui/SparkKpiCard';
@@ -40,6 +41,7 @@ const toLocalDateTime = (d = new Date()) => {
 
 export default function GroomingPage() {
   const qc = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { hasPermission } = useAuthStore();
   const canCreate = hasPermission('grooming.create');
   const canEdit   = hasPermission('grooming.edit');
@@ -51,9 +53,23 @@ export default function GroomingPage() {
   const [period, setPeriod] = useState('all'); // all, today, week, month
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({
-    pet_id: '', service_type: 'Baño y Corte', groomer_name: '',
+    appointment_id: '', pet_id: '', service_type: 'Baño y Corte', groomer_name: '',
     scheduled_at: toLocalDateTime(), price: '80', payment_method: 'cash', notes: '',
   });
+
+  useEffect(() => {
+    const apptId = searchParams.get('appointment_id');
+    const petId  = searchParams.get('pet_id');
+    if (apptId || petId) {
+      setForm((prev) => ({
+        ...prev,
+        appointment_id: apptId || '',
+        pet_id: petId || prev.pet_id,
+      }));
+      setModalOpen(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const { data, isLoading } = useQuery({
     queryKey: ['grooming', search, statusFilter, serviceFilter],
@@ -71,9 +87,15 @@ export default function GroomingPage() {
   const pets = petsData?.data || petsData || [];
 
   const createMut = useMutation({
-    mutationFn: (d) => groomingApi.create(d),
+    mutationFn: (d) => {
+      const payload = { ...d };
+      if (!payload.appointment_id) delete payload.appointment_id;
+      return groomingApi.create(payload);
+    },
     onSuccess: () => {
       qc.invalidateQueries(['grooming']);
+      qc.invalidateQueries(['appointments']);
+      qc.invalidateQueries(['dashboard']);
       toast.success('Cita de peluquería registrada');
       setModalOpen(false);
     },

@@ -179,6 +179,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('sales',               [SaleController::class, 'index'])->middleware('permission:sales.view');
             Route::get('sales/{sale}',        [SaleController::class, 'show'])->middleware('permission:sales.view');
             Route::post('sales',              [SaleController::class, 'store'])->middleware('permission:sales.create');
+            Route::put('sales/{sale}',        [SaleController::class, 'update'])->middleware('permission:sales.edit');
+            Route::delete('sales/{sale}',     [SaleController::class, 'destroy'])->middleware('permission:sales.edit');
             Route::post('sales/{id}/payments',[SaleController::class, 'addPayment'])->middleware('permission:sales.edit|sales.create');
         });
 

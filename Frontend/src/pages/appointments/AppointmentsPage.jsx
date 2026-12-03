@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { appointmentsApi } from '../../api';
 import { Link } from 'react-router-dom';
-import { Plus, Calendar, Clock, ChevronLeft, ChevronRight, User, PawPrint, Stethoscope, CheckCircle2 } from 'lucide-react';
+import { Plus, Calendar, Clock, ChevronLeft, ChevronRight, User, PawPrint, Stethoscope, CheckCircle2, Scissors } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { format, startOfWeek, addDays, isToday, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -24,6 +24,8 @@ function AppointmentItem({ appt, onStatusChange }) {
   const time = new Date(appt.scheduled_at).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', hour12: false });
   const isDone = appt.status === 'attended' || appt.status === 'completed';
   const canAttend = !isDone && appt.status !== 'cancelled' && appt.status !== 'no_show';
+  const typeName = (appt.appointment_type?.name || '').toLowerCase();
+  const isGrooming = typeName.includes('peluquer') || typeName.includes('grooming');
 
   return (
     <div className={`border rounded-xl p-2.5 shadow-2xs transition-all hover:shadow-md space-y-2 ${sc.color}`}>
@@ -63,14 +65,23 @@ function AppointmentItem({ appt, onStatusChange }) {
         ))}
       </select>
 
-      {/* Botón Atender */}
+      {/* Botón Atender según categoría de cita */}
       {canAttend && (
-        <Link
-          to={`/consultations/new?appointment_id=${appt.id}&client_id=${appt.client_id}&pet_id=${appt.pet_id}`}
-          className="w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-xs transition-colors"
-        >
-          <Stethoscope size={11} /> Atender
-        </Link>
+        isGrooming ? (
+          <Link
+            to={`/grooming?appointment_id=${appt.id}&pet_id=${appt.pet_id}`}
+            className="w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold shadow-xs transition-colors"
+          >
+            <Scissors size={11} /> Ir a Peluquería
+          </Link>
+        ) : (
+          <Link
+            to={`/consultations/new?appointment_id=${appt.id}&client_id=${appt.client_id}&pet_id=${appt.pet_id}`}
+            className="w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-xs transition-colors"
+          >
+            <Stethoscope size={11} /> Atender
+          </Link>
+        )
       )}
     </div>
   );

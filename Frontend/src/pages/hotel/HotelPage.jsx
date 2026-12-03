@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { hotelApi, petsApi } from '../../api';
 import toast from 'react-hot-toast';
-import { BedDouble, Plus, Search, Trash2, LogIn, LogOut, X } from 'lucide-react';
+import Modal from '../../components/ui/Modal';
+import { BedDouble, Hotel, Plus, Search, Trash2, LogIn, LogOut, Save } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 
 const STATUS_MAP = {
@@ -167,59 +168,59 @@ export default function HotelPage() {
         )}
       </div>
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <form
-            onSubmit={(e) => { e.preventDefault(); createMut.mutate(form); }}
-            className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900">Nueva Reserva de Hotel</h2>
-              <button type="button" onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-700"><X size={18} /></button>
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Nueva Reserva de Hotel" size="md">
+        <form onSubmit={(e) => { e.preventDefault(); createMut.mutate(form); }} className="space-y-4">
+          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-yellow-50 border border-amber-100">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-sm shrink-0">
+              <Hotel size={20} />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Mascota *</label>
-              <select required value={form.pet_id} onChange={(e) => setForm({ ...form, pet_id: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm">
-                <option value="">Seleccionar mascota...</option>
-                {pets.map((p) => {
-                  const owner = p.owners?.[0] || p.client;
-                  return <option key={p.id} value={p.id}>{p.name}{owner ? ` (${owner.first_name} ${owner.last_name})` : ''}</option>;
-                })}
-              </select>
+              <p className="text-sm font-bold text-slate-900">Reserva de Guardería / Hotel</p>
+              <p className="text-xs text-slate-500">Asigna habitación, fechas de ingreso/salida y tarifa diaria</p>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Habitación / Canil</label>
-                <input value={form.room_number} onChange={(e) => setForm({ ...form, room_number: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Tarifa diaria (Bs)</label>
-                <input type="number" step="0.01" value={form.daily_rate} onChange={(e) => setForm({ ...form, daily_rate: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Check-In *</label>
-                <input required type="datetime-local" value={form.check_in_at} onChange={(e) => setForm({ ...form, check_in_at: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Check-Out *</label>
-                <input required type="datetime-local" value={form.check_out_at} onChange={(e) => setForm({ ...form, check_out_at: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
-              </div>
+          </div>
+          <div>
+            <label className="vet-label">Mascota *</label>
+            <select required value={form.pet_id} onChange={(e) => setForm({ ...form, pet_id: e.target.value })} className="vet-input">
+              <option value="">Seleccionar mascota...</option>
+              {pets.map((p) => {
+                const owner = p.owners?.[0] || p.client;
+                return <option key={p.id} value={p.id}>{p.name}{owner ? ` (${owner.first_name} ${owner.last_name})` : ''}</option>;
+              })}
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="vet-label">Habitación / Canil</label>
+              <input value={form.room_number} onChange={(e) => setForm({ ...form, room_number: e.target.value })} className="vet-input" placeholder="Ej. Canil 3" />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Indicaciones de alimentación</label>
-              <textarea rows={2} value={form.feeding_notes} onChange={(e) => setForm({ ...form, feeding_notes: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
+              <label className="vet-label">Tarifa diaria (Bs)</label>
+              <input type="number" step="0.01" value={form.daily_rate} onChange={(e) => setForm({ ...form, daily_rate: e.target.value })} className="vet-input" />
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-xl border text-sm">Cancelar</button>
-              <button type="submit" disabled={createMut.isPending} className="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
-                Guardar
-              </button>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="vet-label">Check-In *</label>
+              <input required type="datetime-local" value={form.check_in_at} onChange={(e) => setForm({ ...form, check_in_at: e.target.value })} className="vet-input" />
             </div>
-          </form>
-        </div>
-      )}
+            <div>
+              <label className="vet-label">Check-Out *</label>
+              <input required type="datetime-local" value={form.check_out_at} onChange={(e) => setForm({ ...form, check_out_at: e.target.value })} className="vet-input" />
+            </div>
+          </div>
+          <div>
+            <label className="vet-label">Indicaciones de alimentación</label>
+            <textarea rows={2} value={form.feeding_notes} onChange={(e) => setForm({ ...form, feeding_notes: e.target.value })} className="vet-input" placeholder="Horario, porciones, cuidados..." />
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onClick={() => setModalOpen(false)} className="vet-btn-secondary">Cancelar</button>
+            <button type="submit" disabled={createMut.isPending} className="vet-btn-primary">
+              <Save size={16} /> {createMut.isPending ? 'Guardando...' : 'Guardar Reserva'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

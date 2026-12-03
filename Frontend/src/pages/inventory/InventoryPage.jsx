@@ -321,6 +321,15 @@ export default function InventoryPage() {
           if (!payload.supplier_id) delete payload.supplier_id;
           createMut.mutate(payload);
         }} className="space-y-4">
+          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-purple-50 via-indigo-50 to-blue-50 border border-indigo-100">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <Package size={20} />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-slate-900">Catálogo de Inventario y Servicios</p>
+              <p className="text-xs text-slate-500">Define precios, stock mínimo y categoría para el POS</p>
+            </div>
+          </div>
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
               <label className="vet-label">Nombre *</label>

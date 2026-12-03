@@ -79,18 +79,20 @@ export default function ConsultationFormPage() {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <Link to="/consultations" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 mb-4">
+    <div className="vet-page max-w-5xl mx-auto">
+      <Link to="/consultations" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800">
         <ArrowLeft size={16} /> Volver a historia clínica
       </Link>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
-          <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-            <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600"><Stethoscope size={20} /></div>
+        <div className="vet-card p-6 space-y-5">
+          <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-blue-50 border border-emerald-100">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <Stethoscope size={22} />
+            </div>
             <div>
-              <h1 className="text-lg font-bold text-slate-900">Nueva Consulta Médica</h1>
-              <p className="text-xs text-slate-500">Registro clínico inmutable con signos vitales, diagnóstico y receta</p>
+              <h1 className="text-xl font-extrabold text-slate-900">Nueva Consulta Médica</h1>
+              <p className="text-xs text-slate-600">Registro clínico inmutable con signos vitales, diagnóstico, receta PDF y vacunas</p>
             </div>
           </div>
 
