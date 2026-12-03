@@ -335,56 +335,109 @@ export default function GroomingPage() {
       </div>
 
       {/* Modal Nueva Cita de Peluquería */}
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Nueva Cita de Peluquería" size="md">
-        <form onSubmit={(e) => { e.preventDefault(); createMut.mutate(form); }} className="space-y-4">
-          <div>
-            <label className="vet-label">Mascota *</label>
-            <select required value={form.pet_id} onChange={(e) => setForm({ ...form, pet_id: e.target.value })} className="vet-input">
-              <option value="">Seleccionar mascota...</option>
-              {pets.map((p) => {
-                const owner = p.owners?.[0] || p.client;
-                return <option key={p.id} value={p.id}>{p.name}{owner ? ` (${owner.first_name} ${owner.last_name})` : ''}</option>;
-              })}
-            </select>
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Nueva Cita de Peluquería" size="lg">
+        <form onSubmit={(e) => { e.preventDefault(); createMut.mutate(form); }} className="space-y-5">
+          {/* Encabezado visual */}
+          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-violet-50 via-purple-50 to-blue-50 border border-purple-100">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <Scissors size={20} />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-slate-900">Programar Servicio de Estética</p>
+              <p className="text-xs text-slate-500">Selecciona la mascota, el servicio rápido y el método de pago</p>
+            </div>
           </div>
-          <div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="vet-label">Mascota / Propietario *</label>
+              <select required value={form.pet_id} onChange={(e) => setForm({ ...form, pet_id: e.target.value })} className="vet-input">
+                <option value="">Seleccionar mascota...</option>
+                {pets.map((p) => {
+                  const owner = p.owners?.[0] || p.client;
+                  return <option key={p.id} value={p.id}>{p.name}{owner ? ` (${owner.first_name} ${owner.last_name})` : ''}</option>;
+                })}
+              </select>
+            </div>
+            <div>
+              <label className="vet-label">Estilista / Groomer</label>
+              <input value={form.groomer_name} onChange={(e) => setForm({ ...form, groomer_name: e.target.value })} className="vet-input" placeholder="Ej. Ana García" />
+            </div>
+          </div>
+
+          {/* Servicio con chips rápidos */}
+          <div className="space-y-2">
             <label className="vet-label">Servicio *</label>
-            <input required value={form.service_type} onChange={(e) => setForm({ ...form, service_type: e.target.value })} className="vet-input" placeholder="Ej. Baño medicado + corte" />
+            <div className="flex flex-wrap gap-1.5">
+              {SERVICE_OPTIONS.map((srv) => (
+                <button
+                  key={srv}
+                  type="button"
+                  onClick={() => setForm({ ...form, service_type: srv })}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                    form.service_type === srv
+                      ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-violet-50 hover:border-violet-200'
+                  }`}
+                >
+                  {srv}
+                </button>
+              ))}
+            </div>
+            <input required value={form.service_type} onChange={(e) => setForm({ ...form, service_type: e.target.value })} className="vet-input" placeholder="O escribe un servicio personalizado..." />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="vet-label">Fecha y Hora *</label>
               <input required type="datetime-local" value={form.scheduled_at} onChange={(e) => setForm({ ...form, scheduled_at: e.target.value })} className="vet-input" />
             </div>
             <div>
-              <label className="vet-label">Precio (Bs)</label>
-              <input type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="vet-input" />
+              <label className="vet-label">Precio (Bs) *</label>
+              <input required type="number" step="0.01" min="0" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="vet-input font-bold text-slate-900" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="vet-label">Estilista / Groomer</label>
-              <input value={form.groomer_name} onChange={(e) => setForm({ ...form, groomer_name: e.target.value })} className="vet-input" placeholder="Nombre del estilista" />
-            </div>
-            <div>
-              <label className="vet-label">Método de Pago</label>
-              <select value={form.payment_method} onChange={(e) => setForm({ ...form, payment_method: e.target.value })} className="vet-input">
-                <option value="cash">Efectivo</option>
-                <option value="qr">QR</option>
-                <option value="card">Tarjeta</option>
-                <option value="transfer">Transferencia</option>
-              </select>
-            </div>
-          </div>
+
+          {/* Selector visual de Método de Pago */}
           <div>
-            <label className="vet-label">Notas</label>
-            <textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="vet-input" />
+            <label className="vet-label">Método de Pago</label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {Object.entries(PAYMENT_MAP).map(([key, cfg]) => {
+                const PIcon = cfg.icon;
+                const active = form.payment_method === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setForm({ ...form, payment_method: key })}
+                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                      active
+                        ? `${cfg.cls} ring-2 ring-offset-1 ring-blue-500/30 shadow-xs`
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <PIcon size={15} /> {cfg.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-            <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancelar</button>
-            <button type="submit" disabled={createMut.isPending} className="vet-btn-primary">
-              <Save size={16} /> {createMut.isPending ? 'Guardando...' : 'Guardar Cita'}
-            </button>
+
+          <div>
+            <label className="vet-label">Notas / Indicaciones</label>
+            <textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="vet-input" placeholder="Ej. Alergia a shampoo fuerte, corte bajo..." />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+            <div className="text-xs text-slate-500">
+              Total a cobrar: <strong className="text-base text-slate-900 ml-1">Bs {Number(form.price || 0).toFixed(2)}</strong>
+            </div>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancelar</button>
+              <button type="submit" disabled={createMut.isPending} className="vet-btn-primary">
+                <Save size={16} /> {createMut.isPending ? 'Guardando...' : 'Guardar Cita'}
+              </button>
+            </div>
           </div>
         </form>
       </Modal>
