@@ -45,6 +45,7 @@ export default function ConsultationFormPage() {
     mutationFn: (payload) => consultationsApi.create(payload),
     onSuccess: (res) => {
       qc.invalidateQueries(['consultations']);
+      qc.invalidateQueries(['appointments']);
       qc.invalidateQueries(['dashboard']);
       toast.success('Consulta guardada en historia clínica');
       if (prescriptions.length > 0 && window.confirm('¿Deseas abrir la receta en PDF?')) {

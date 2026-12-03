@@ -35,6 +35,11 @@ import {
   QrCode,
   Banknote,
   Wallet,
+  Scissors,
+  Hotel,
+  HeartPulse,
+  MessageCircle,
+  Video,
 } from 'lucide-react';
 
 const methodConfig = {
@@ -92,7 +97,7 @@ function SalesTooltip({ active, payload, label, currency }) {
 }
 
 export default function DashboardPage() {
-  const { user } = useAuthStore();
+  const { user, modules = [], hasPermission } = useAuthStore();
   const [range, setRange] = useState('today');
   const currency = user?.tenant?.currency === 'BOB' ? 'Bs' : (user?.tenant?.currency || 'Bs');
 
@@ -189,6 +194,39 @@ export default function DashboardPage() {
         <StatCard icon={Syringe}       label="Vacunas próximas" value={data?.pending_vaccinations} color="red"    sub="próximos 7 días" to="/reports" />
         <StatCard icon={AlertTriangle} label="Stock bajo"       value={data?.low_stock_products}   color="orange" sub="productos por reponer" to="/inventory" />
       </div>
+
+      {/* Módulos de Atención y Servicios */}
+      {(() => {
+        const extra = data?.extra_modules || {};
+        const moduleCards = [
+          { key: 'grooming',        perm: 'grooming.view',        to: '/grooming',        label: 'Peluquería',        value: extra.grooming_today ?? 0,         sub: 'citas hoy',       icon: Scissors,      cls: 'from-violet-500 to-purple-600 shadow-purple-500/20' },
+          { key: 'hotel',           perm: 'hotel.view',           to: '/hotel',           label: 'Hotel / Guardería', value: extra.hotel_active ?? 0,           sub: 'reservas activas',icon: Hotel,         cls: 'from-amber-500 to-orange-500 shadow-amber-500/20' },
+          { key: 'hospitalization', perm: 'hospitalization.view', to: '/hospitalization', label: 'Hospitalización',   value: extra.hospitalization_active ?? 0, sub: 'internados',      icon: HeartPulse,    cls: 'from-rose-500 to-pink-600 shadow-rose-500/20' },
+          { key: 'whatsapp',        perm: 'whatsapp.view',        to: '/whatsapp',        label: 'WhatsApp',          value: extra.whatsapp_sent ?? 0,          sub: 'mensajes enviados',icon: MessageCircle, cls: 'from-emerald-500 to-green-600 shadow-emerald-500/20' },
+          { key: 'telemedicina',    perm: 'telemedicine.view',    to: '/telemedicine',    label: 'Telemedicina',      value: extra.telemedicine_scheduled ?? 0, sub: 'programadas',     icon: Video,         cls: 'from-sky-500 to-blue-600 shadow-sky-500/20' },
+        ].filter((m) => (modules.length === 0 || modules.includes(m.key)) && hasPermission(m.perm));
+
+        if (moduleCards.length === 0) return null;
+        return (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {moduleCards.map((m) => {
+              const MIcon = m.icon;
+              return (
+                <Link key={m.key} to={m.to} className="vet-card-hover p-4 flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${m.cls} text-white flex items-center justify-center shadow-md shrink-0`}>
+                    <MIcon size={19} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-700 truncate">{m.label}</p>
+                    <p className="text-lg font-extrabold text-slate-900 leading-tight">{m.value}</p>
+                    <p className="text-[11px] text-slate-400 truncate">{m.sub}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        );
+      })()}
 
       {/* Middle Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">

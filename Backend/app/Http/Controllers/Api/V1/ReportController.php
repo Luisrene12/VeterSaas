@@ -31,7 +31,16 @@ class ReportController extends Controller
         $totalPaid    = (float) $salesQuery->sum('paid');
         $salesCount   = $salesQuery->count();
 
-        // Revenue by day
+        // Revenue by day (with real QR payments per day)
+        $qrByDay = Payment::where('tenant_id', $tenantId)
+            ->whereHas('sale', fn($q) => $q->where('tenant_id', $tenantId)->where('status', 'active'))
+            ->where('method', 'qr')
+            ->whereDate('created_at', '>=', $from)
+            ->whereDate('created_at', '<=', $to)
+            ->selectRaw('DATE(created_at) as date, SUM(amount) as qr_total')
+            ->groupBy('date')
+            ->pluck('qr_total', 'date');
+
         $revenueByDay = Sale::where('tenant_id', $tenantId)
             ->where('status', 'active')
             ->whereDate('created_at', '>=', $from)
@@ -39,10 +48,17 @@ class ReportController extends Controller
             ->selectRaw('DATE(created_at) as date, SUM(total) as total, COUNT(*) as count')
             ->groupBy('date')
             ->orderBy('date')
-            ->get();
+            ->get()
+            ->map(fn($row) => [
+                'date'  => $row->date,
+                'total' => (float) $row->total,
+                'count' => (int) $row->count,
+                'qr'    => (float) ($qrByDay[$row->date] ?? 0),
+            ]);
 
-        // Payments by method
+        // Payments by method (only active sales)
         $paymentsByMethod = Payment::where('tenant_id', $tenantId)
+            ->whereHas('sale', fn($q) => $q->where('tenant_id', $tenantId)->where('status', 'active'))
             ->whereDate('created_at', '>=', $from)
             ->whereDate('created_at', '<=', $to)
             ->selectRaw('method, SUM(amount) as total, COUNT(*) as count')

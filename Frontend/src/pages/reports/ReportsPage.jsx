@@ -20,19 +20,26 @@ function ItemIcon({ item }) {
   return <Package size={18} className="text-amber-600" />;
 }
 
+const toLocalDate = (d = new Date()) => {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
 export default function ReportsPage() {
-  const [from, setFrom] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10));
-  const [to, setTo] = useState(new Date().toISOString().slice(0, 10));
+  const [from, setFrom] = useState(() => toLocalDate(new Date(Date.now() - 29 * 86400000)));
+  const [to, setTo] = useState(() => toLocalDate());
   const [periodMode, setPeriodMode] = useState('daily');
 
   const { data, isLoading } = useQuery({
     queryKey: ['reports', from, to],
     queryFn: () => reportsApi.summary({ from, to }).then((r) => r.data),
+    refetchOnMount: 'always',
   });
 
   const { data: recentSales } = useQuery({
     queryKey: ['reports-recent-sales'],
     queryFn: () => salesApi.list({ per_page: 5 }).then((r) => r.data.data || []),
+    refetchOnMount: 'always',
   });
 
   const exportCsv = () => {
@@ -46,25 +53,25 @@ export default function ReportsPage() {
     a.click();
   };
 
-  // Solo métodos de pago Efectivo y QR (sin tarjeta)
   const rawMethods = data?.payments_by_method || [];
   const cashTotal = Number(rawMethods.find(m => m.method === 'cash')?.total || 0);
   const qrTotal = Number(rawMethods.find(m => m.method === 'qr')?.total || 0);
-  const methodsTotal = cashTotal + qrTotal;
+  const cardTotal = Number(rawMethods.find(m => m.method === 'card')?.total || 0);
+  const transferTotal = Number(rawMethods.find(m => m.method === 'transfer')?.total || 0);
+  const methodsTotal = cashTotal + qrTotal + cardTotal + transferTotal;
 
   const paymentChartData = [
-    { name: 'Efectivo', value: cashTotal, color: '#2563eb' },
-    { name: 'QR',       value: qrTotal,   color: '#9333ea' },
+    { name: 'Efectivo',      value: cashTotal,     color: '#2563eb' },
+    { name: 'QR',            value: qrTotal,       color: '#9333ea' },
+    ...(cardTotal > 0 ? [{ name: 'Tarjeta', value: cardTotal, color: '#16a34a' }] : []),
+    ...(transferTotal > 0 ? [{ name: 'Transferencia', value: transferTotal, color: '#6366f1' }] : []),
   ];
 
-  const chartSeries = (data?.revenue_by_day || []).map(d => {
-    const val = Number(d.total || 0);
-    return {
-      date: d.date?.slice(5) || d.date,
-      total: val,
-      qr: Number((val * (methodsTotal > 0 ? qrTotal / methodsTotal : 0.35)).toFixed(2)),
-    };
-  });
+  const chartSeries = (data?.revenue_by_day || []).map(d => ({
+    date: d.date?.slice(5) || d.date,
+    total: Number(d.total || 0),
+    qr: Number(d.qr || 0),
+  }));
 
   return (
     <div className="vet-page">

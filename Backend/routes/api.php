@@ -420,6 +420,13 @@ Route::middleware('auth:sanctum')->group(function () {
                     ->whereDate('scheduled_at', $today)
                     ->with(['client', 'pet', 'veterinarian', 'appointmentType'])
                     ->orderBy('scheduled_at')->take(10)->get(),
+                'extra_modules' => [
+                    'grooming_today'         => \App\Models\GroomingAppointment::where('tenant_id', $tenantId)->whereDate('scheduled_at', $today)->whereNotIn('status', ['cancelled'])->count(),
+                    'hotel_active'           => \App\Models\HotelReservation::where('tenant_id', $tenantId)->whereIn('status', ['reserved', 'checked_in'])->count(),
+                    'hospitalization_active' => \App\Models\Hospitalization::where('tenant_id', $tenantId)->where('status', 'active')->count(),
+                    'whatsapp_sent'          => \App\Models\WhatsappMessage::where('tenant_id', $tenantId)->where('status', 'sent')->count(),
+                    'telemedicine_scheduled' => \App\Models\TelemedicineSession::where('tenant_id', $tenantId)->whereIn('status', ['scheduled', 'in_progress'])->count(),
+                ],
             ]);
         });
 
