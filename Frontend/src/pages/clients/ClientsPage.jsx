@@ -103,6 +103,15 @@ export default function ClientsPage() {
           onSubmit={(e) => { e.preventDefault(); quickCreateMut.mutate(quick); }}
           className="space-y-4"
         >
+          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-blue-50 via-sky-50 to-indigo-50 border border-blue-100">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <UserPlus size={20} />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-slate-900">Ficha de Propietario / Tutor</p>
+              <p className="text-xs text-slate-500">Registra los datos de contacto para citas, historia clínica y WhatsApp</p>
+            </div>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="vet-label">Nombre(s) *</label>

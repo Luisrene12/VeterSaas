@@ -182,6 +182,15 @@ export default function PetsPage() {
           onSubmit={(e) => { e.preventDefault(); quickCreateMut.mutate(quick); }}
           className="space-y-4"
         >
+          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-indigo-50 via-blue-50 to-purple-50 border border-blue-100">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <PawPrint size={20} />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-slate-900">Ficha de Paciente Veterinario</p>
+              <p className="text-xs text-slate-500">Vincula la mascota a su propietario para historia clínica, vacunas y citas</p>
+            </div>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="vet-label">Propietario / Tutor *</label>
@@ -238,15 +247,24 @@ export default function PetsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="vet-label">Sexo</label>
-              <select
-                value={quick.sex}
-                onChange={(e) => setQuick({ ...quick, sex: e.target.value })}
-                className="vet-input"
-              >
-                <option value="male">Macho</option>
-                <option value="female">Hembra</option>
-                <option value="unknown">Desconocido</option>
-              </select>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  ['male', '♂ Macho', 'bg-blue-50 text-blue-700 border-blue-300'],
+                  ['female', '♀ Hembra', 'bg-pink-50 text-pink-700 border-pink-300'],
+                  ['unknown', '• Desc.', 'bg-slate-100 text-slate-700 border-slate-300'],
+                ].map(([val, lbl, activeCls]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setQuick({ ...quick, sex: val })}
+                    className={`py-2 px-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                      quick.sex === val ? `${activeCls} shadow-2xs` : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
             </div>
             <div>
               <label className="vet-label">Peso (kg)</label>
