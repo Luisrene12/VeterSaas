@@ -188,26 +188,13 @@ export default function ReportsPage() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => <div key={i} className="h-24 bg-white/80 rounded-2xl animate-pulse border border-blue-100" />)}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {[...Array(3)].map((_, i) => <div key={i} className="h-24 bg-white/80 rounded-2xl animate-pulse border border-blue-100" />)}
         </div>
       ) : (
         <>
-          {/* 2. 4 KPIs Principales */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50/90 to-teal-50/60 p-4 flex items-center gap-3.5 shadow-2xs">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                <ShoppingCart size={22} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-600">Ingresos Totales Clínica</p>
-                <p className="text-xl font-extrabold text-slate-900">Bs {Number(data?.total_revenue || 0).toFixed(2)}</p>
-                <p className="text-[11px] font-semibold text-emerald-700 truncate">
-                  POS: Bs {Number(data?.pos_revenue || 0).toFixed(0)} · Peluq.: Bs {Number(data?.grooming_summary?.revenue || 0).toFixed(0)} · Hotel: Bs {Number(data?.hotel_summary?.revenue || 0).toFixed(0)}
-                </p>
-              </div>
-            </div>
-
+          {/* 2. KPIs Operativos */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="rounded-2xl border border-blue-200/70 bg-gradient-to-br from-blue-50/90 to-sky-50/60 p-4 flex items-center gap-3.5 shadow-2xs">
               <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
                 <Stethoscope size={22} />
