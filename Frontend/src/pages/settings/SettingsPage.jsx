@@ -31,6 +31,7 @@ const PERM_LABELS = {
   'sales.view':              'Ver Ventas / POS',
   'sales.create':            'Crear Ventas',
   'sales.edit':              'Editar Ventas',
+  'sales.delete':            'Eliminar Ventas',
   'inventory.view':          'Ver Inventario',
   'inventory.create':        'Agregar Productos',
   'inventory.edit':          'Editar Productos',

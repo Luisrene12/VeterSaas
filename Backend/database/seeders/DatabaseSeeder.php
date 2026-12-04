@@ -29,7 +29,7 @@ class DatabaseSeeder extends Seeder
             // appointments
             'appointments.view','appointments.create','appointments.edit','appointments.delete',
             // sales
-            'sales.view','sales.create','sales.edit',
+            'sales.view','sales.create','sales.edit','sales.delete',
             // inventory
             'inventory.view','inventory.create','inventory.edit','inventory.delete',
             // reports

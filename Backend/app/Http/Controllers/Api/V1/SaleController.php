@@ -335,8 +335,11 @@ class SaleController extends Controller
 
     public function destroy(Request $request, int $id): JsonResponse
     {
-        $this->ensureAdmin($request);
-        $tenantId = $request->user()->tenant_id;
+        $user = $request->user();
+        if ($user->system_role !== 'super_admin' && !$user->can('sales.delete')) {
+            abort(response()->json(['message' => 'No tienes permiso para eliminar ventas.'], 403));
+        }
+        $tenantId = $user->tenant_id;
 
         $sale = Sale::where('tenant_id', $tenantId)->with('items')->findOrFail($id);
 

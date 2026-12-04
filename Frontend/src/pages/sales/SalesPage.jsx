@@ -39,8 +39,9 @@ function ProductIcon({ product }) {
 
 export default function SalesPage() {
   const qc = useQueryClient();
-  const { user } = useAuthStore();
+  const { user, hasPermission } = useAuthStore();
   const isAdmin = user?.system_role === 'super_admin' || (user?.roles || []).some(r => (typeof r === 'string' ? r : r?.name) === 'tenant-admin');
+  const canDeleteSale = user?.system_role === 'super_admin' || hasPermission('sales.delete');
   const [tab, setTab] = useState('pos');
   const [searchProd, setSearchProd] = useState('');
   const [searchSales, setSearchSales] = useState('');
@@ -573,26 +574,26 @@ export default function SalesPage() {
                             <FileDown size={13} /> PDF
                           </button>
                           {isAdmin && (
-                            <>
-                              <button
-                                onClick={() => openEditSale(s)}
-                                title="Editar venta (Solo Admin)"
-                                className="w-8 h-8 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-2xs cursor-pointer"
-                              >
-                                <Edit size={14} />
-                              </button>
-                              <button
-                                onClick={() => {
-                                  if (window.confirm(`¿Eliminar la venta ${s.invoice_number}? Se restaurará el stock de los productos.`)) {
-                                    deleteSaleMut.mutate(s.id);
-                                  }
-                                }}
-                                title="Eliminar venta y restaurar stock (Solo Admin)"
-                                className="w-8 h-8 rounded-lg bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center shadow-2xs cursor-pointer"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </>
+                            <button
+                              onClick={() => openEditSale(s)}
+                              title="Editar venta (Solo Admin)"
+                              className="w-8 h-8 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-2xs cursor-pointer"
+                            >
+                              <Edit size={14} />
+                            </button>
+                          )}
+                          {canDeleteSale && (
+                            <button
+                              onClick={() => {
+                                if (window.confirm(`¿Eliminar la venta ${s.invoice_number}? Se restaurará el stock de los productos.`)) {
+                                  deleteSaleMut.mutate(s.id);
+                                }
+                              }}
+                              title="Eliminar venta y restaurar stock"
+                              className="w-8 h-8 rounded-lg bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center shadow-2xs cursor-pointer"
+                            >
+                              <Trash2 size={14} />
+                            </button>
                           )}
                         </div>
                       </td>
